@@ -38,7 +38,7 @@ export function createEventsRouter(events: EventService, bookings: BookingServic
     res.status(204).end();
   });
 
-  router.post('/:id/add-seats', async (req, res) => {
+  router.post('/:id/add-seats', requireAuth, requireAdmin, async (req, res) => {
     const { seats } = parseInput(addSeatsSchema, req.body);
     const event = await events.addSeats(req.params.id, seats);
     res.json({ event });
