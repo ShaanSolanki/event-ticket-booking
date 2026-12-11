@@ -13,14 +13,20 @@ export type CancelAttempt =
   | { outcome: 'cancelled'; booking: BookingRow }
   | { outcome: 'booking-not-found' }
   | { outcome: 'not-owner' }
+  | { outcome: 'already-cancelled' }
   | { outcome: 'event-started' };
 
 /** Persistence for bookings. Services depend on this, never on Prisma directly. */
 export const bookingRepo = {
   /**
    * Marks the booking cancelled and returns its tickets to the event, in one
-   * transaction, provided `requestedBy` is the user who made the booking and
-   * the event starts after `cancelledAt`.
+   * transaction, provided `requestedBy` is the user who made the booking, it
+   * is still confirmed, and the event starts after `cancelledAt`.
+   *
+   * Race safety: the status flips with a conditional UPDATE (WHERE status is
+   * still CONFIRMED). Of two simultaneous cancels only one can match that row;
+   * the other changes nothing and reports already-cancelled. Seats are
+   * returned only by the request that actually flipped the status.
    */
   cancel({
     bookingId,
@@ -38,16 +44,20 @@ export const bookingRepo = {
       });
       if (!existing) return { outcome: 'booking-not-found' };
       if (existing.userId !== requestedBy) return { outcome: 'not-owner' };
+      if (existing.status === 'CANCELLED') return { outcome: 'already-cancelled' };
       if (existing.event.startsAt <= cancelledAt) return { outcome: 'event-started' };
 
-      const booking = await tx.booking.update({
-        where: { id: bookingId },
+      const flipped = await tx.booking.updateMany({
+        where: { id: bookingId, status: 'CONFIRMED' },
         data: { status: 'CANCELLED', cancelledAt },
       });
+      if (flipped.count === 0) return { outcome: 'already-cancelled' }; // lost a race with another cancel
+
       await tx.event.update({
-        where: { id: booking.eventId },
-        data: { seatsAvailable: { increment: booking.tickets } },
+        where: { id: existing.eventId },
+        data: { seatsAvailable: { increment: existing.tickets } },
       });
+      const booking = await tx.booking.findUniqueOrThrow({ where: { id: bookingId } });
       return { outcome: 'cancelled', booking };
     });
   },
