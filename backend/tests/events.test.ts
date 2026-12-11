@@ -174,3 +174,23 @@ describe('PUT /api/events/:id with a code another event already uses', () => {
     expect(unchanged).toMatchObject({ code: 'COMEDY-NIGHT', name: 'Comedy Night' });
   });
 });
+
+describe('DELETE /api/events/:id', () => {
+  it('lets an admin delete an event with no bookings', async () => {
+    const event = await makeEvent();
+
+    const res = await request(app).delete(`/api/events/${event.id}`).set(authHeader(adminToken));
+
+    expect(res.status).toBe(204);
+    expect(await prisma.event.findUnique({ where: { id: event.id } })).toBeNull();
+  });
+
+  it('answers 404 EVENT_NOT_FOUND for an id that does not exist', async () => {
+    const res = await request(app)
+      .delete('/api/events/00000000-0000-0000-0000-000000000000')
+      .set(authHeader(adminToken));
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('EVENT_NOT_FOUND');
+  });
+});
