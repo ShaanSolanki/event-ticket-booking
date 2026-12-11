@@ -27,10 +27,14 @@ export const eventRepo = {
     ]);
   },
 
-  /** Events matching every given filter, soonest first. Text filters are partial and ignore case. */
-  search(filters: EventSearchFilters) {
+  /**
+   * Events that start strictly after `moment` and match every given filter,
+   * soonest first. Text filters are partial and ignore case.
+   */
+  search(moment: Date, filters: EventSearchFilters) {
     return prisma.event.findMany({
       where: {
+        startsAt: { gt: moment },
         name: filters.name ? { contains: filters.name, mode: 'insensitive' } : undefined,
       },
       orderBy: [{ startsAt: 'asc' }, { code: 'asc' }],

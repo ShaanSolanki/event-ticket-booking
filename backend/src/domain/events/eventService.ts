@@ -96,9 +96,9 @@ export function createEventService({ now }: EventServiceDeps) {
       return eventRepo.findStartingAfter(now());
     },
 
-    /** Events matching the filters. */
+    /** Upcoming events matching the filters. Like the list, search never shows events that have started. */
     search(filters: EventSearchFilters) {
-      return eventRepo.search(filters);
+      return eventRepo.search(now(), filters);
     },
   };
 }
