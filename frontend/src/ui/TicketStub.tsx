@@ -25,7 +25,10 @@ export interface TicketStubProps {
   main: ReactNode;
   /** The tear-off part: price, seats, action. */
   stub: ReactNode;
-  /** Dims the ticket, e.g. a sold-out or cancelled one. */
+  /**
+   * Quietens the ticket, e.g. a sold-out one: text turns ink-2 (6.8:1 on card)
+   * rather than fading with opacity, which dropped secondary text to 2.7:1.
+   */
   muted?: boolean;
   /** Laid over the whole ticket, e.g. a "Sold out" stamp. */
   overlay?: ReactNode;
@@ -48,12 +51,12 @@ export function TicketStub({ main, stub, muted = false, overlay, className, labe
         className,
       )}
     >
-      <div className={cx('min-w-0 flex-1 p-5', muted && 'opacity-60')}>{main}</div>
+      <div className={cx('min-w-0 flex-1 p-5', muted && 'text-ink-2')}>{main}</div>
       <div aria-hidden="true" className="relative shrink-0 border-t-2 border-dashed border-rule sm:border-l-2 sm:border-t-0">
         <Notch className={NOTCH_START} />
         <Notch className={NOTCH_END} />
       </div>
-      <div className={cx('flex shrink-0 flex-col gap-3 p-5 sm:w-44', muted && 'opacity-60')}>{stub}</div>
+      <div className={cx('flex shrink-0 flex-col gap-3 p-5 sm:w-44', muted && 'text-ink-2')}>{stub}</div>
       {overlay}
     </article>
   );

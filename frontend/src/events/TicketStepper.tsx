@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { type Ref, useEffect, useId, useState } from 'react';
 
 /** Keeps a ticket count whole and between 1 and the seats left. */
 export function clampTickets(value: number, max: number): number {
@@ -11,6 +11,8 @@ export interface TicketStepperProps {
   /** Seats left: the most that can be booked. */
   max: number;
   onChange: (value: number) => void;
+  /** Lets the booking sheet put focus straight on the field when it opens. */
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 const STEP_BUTTON =
@@ -19,11 +21,12 @@ const STEP_BUTTON =
 
 /**
  * − [ n ] + for choosing how many tickets. The buttons stop at 1 and at the
- * seats left. Typing is allowed (quicker for 40 tickets); the draft is
- * pulled into range when the field loses focus, not on every keystroke,
- * so typing "12" never gets cut short at "1".
+ * seats left. Typing is allowed (quicker for 40 tickets). A typed value
+ * that is already a whole number in range counts at once, so the total
+ * follows the keyboard; anything else waits and is pulled into range when
+ * the field loses focus, so typing "12" never gets cut short at "1".
  */
-export function TicketStepper({ value, max, onChange }: TicketStepperProps) {
+export function TicketStepper({ value, max, onChange, inputRef }: TicketStepperProps) {
   const id = useId();
   const [draft, setDraft] = useState(String(value));
 
@@ -53,7 +56,12 @@ export function TicketStepper({ value, max, onChange }: TicketStepperProps) {
           step={1}
           value={draft}
           aria-describedby={`${id}-range`}
-          onChange={(e) => setDraft(e.target.value)}
+          ref={inputRef}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            const typed = Number(e.target.value);
+            if (e.target.value !== '' && Number.isInteger(typed) && typed >= 1 && typed <= max) onChange(typed);
+          }}
           onBlur={() => commit(Number(draft === '' ? NaN : draft))}
           onKeyDown={(e) => {
             if (e.key === 'Enter') {

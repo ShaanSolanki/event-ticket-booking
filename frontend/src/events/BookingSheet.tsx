@@ -28,6 +28,8 @@ export function BookingSheet({ event, onClose }: { event: EventItem; onClose: ()
   const [seatsLeft, setSeatsLeft] = useState(event.seatsAvailable);
   const [lateReason, setLateReason] = useState<NotBookableReason>();
   const doneHeading = useRef<HTMLHeadingElement>(null);
+  // Open on the ticket count, not on Close, so a reflex Enter does not dismiss the sheet.
+  const ticketsField = useRef<HTMLInputElement>(null);
 
   const booking = useMutation({
     mutationFn: (count: number) =>
@@ -67,6 +69,7 @@ export function BookingSheet({ event, onClose }: { event: EventItem; onClose: ()
         </span>
       }
       onClose={onClose}
+      initialFocusRef={ticketsField}
       footer={
         booked ? (
           <Button className="w-full" onClick={onClose}>
@@ -110,7 +113,7 @@ export function BookingSheet({ event, onClose }: { event: EventItem; onClose: ()
             <span className="text-12 font-semibold uppercase tracking-wider text-ink-2">Per ticket</span>
             <span className="figures text-20 font-semibold">{formatMoney(event.pricePaise)}</span>
           </div>
-          {seatsLeft > 0 && <TicketStepper value={tickets} max={seatsLeft} onChange={setTickets} />}
+          {seatsLeft > 0 && <TicketStepper value={tickets} max={seatsLeft} onChange={setTickets} inputRef={ticketsField} />}
           <p className="figures text-14 text-ink-2">
             {formatMoney(event.pricePaise)} × {tickets} · {seatsLeft.toLocaleString('en-IN')} {seatsLeft === 1 ? 'seat' : 'seats'} left
           </p>

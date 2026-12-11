@@ -46,6 +46,15 @@ describe('booking from the events page', () => {
     );
   });
 
+  it('opens with focus on the ticket count, not on Close', async () => {
+    server.use(http.get(`${API}/api/events/search`, () => HttpResponse.json({ events: [anEvent({ name: 'Open Mic' })] })));
+    renderApp('/events', { user: ASHA });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Book Open Mic' }));
+
+    expect(screen.getByRole('spinbutton', { name: 'Tickets' })).toHaveFocus();
+  });
+
   it('when someone else took the seats first, says how many are left and lowers the limit', async () => {
     const event = anEvent({ id: 'derby', name: 'Derby Day', seatsAvailable: 5 });
     server.use(

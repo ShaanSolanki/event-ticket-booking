@@ -69,6 +69,16 @@ describe('TicketStepper', () => {
     expect(screen.getByTestId('value')).toHaveTextContent('2');
   });
 
+  it('counts a typed number that is already in range at once, so the total follows the keyboard', async () => {
+    render(<Harness max={50} />);
+
+    await userEvent.clear(field());
+    await userEvent.type(field(), '12');
+
+    expect(field()).toHaveFocus();
+    expect(screen.getByTestId('value')).toHaveTextContent('12');
+  });
+
   it('tells assistive tech the allowed range', () => {
     render(<Harness max={5} />);
 

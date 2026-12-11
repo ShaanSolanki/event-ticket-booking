@@ -116,6 +116,17 @@
   }
 }
 
+/*
+ * Outside any layer, so it beats utilities: transition-colors also animates
+ * outline-color, which made the ring fade in from the text colour. The ring
+ * must appear at once, in signal.
+ */
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity;
+}
+
 /* Numbers that should line up in columns: prices, seats, dates, codes. */
 @utility figures {
   font-family: var(--font-mono);

@@ -50,7 +50,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? noteId : undefined}
           className={cx(
-            'h-full w-full min-w-0 bg-transparent px-3 text-16 text-ink outline-none placeholder:text-ink-2/70',
+            'h-full w-full min-w-0 bg-transparent px-3 text-16 text-ink outline-none placeholder:text-ink-2',
             figures && 'figures',
           )}
           {...rest}
