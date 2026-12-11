@@ -124,9 +124,9 @@ export function EventsPage() {
 
   return (
     <>
-      <header className="mb-6">
+      <div className="mb-6">
         <h1 className="font-display text-44 font-extrabold uppercase leading-none sm:text-64">Upcoming events</h1>
-      </header>
+      </div>
       <FilterBar
         filters={filters}
         errors={{ ...parseErrors, ...apiFieldErrors }}
