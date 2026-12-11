@@ -45,3 +45,16 @@ export const eventInputSchema = z.object({
   pricePaise: wholeNumber('Price', MAX_PRICE_PAISE),
   seatsAvailable: wholeNumber('Seats', MAX_SEATS),
 });
+
+/** Optional text filter from the query string: blank means "no filter". */
+const optionalText = z
+  .string({ error: 'Must be a single text value.' })
+  .trim()
+  .max(100, 'Must be at most 100 characters.')
+  .optional()
+  .transform((value) => (value ? value : undefined));
+
+/** Query-string filters for GET /api/events/search. */
+export const eventSearchSchema = z.object({
+  name: optionalText,
+});

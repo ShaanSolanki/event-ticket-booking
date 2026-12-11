@@ -1,7 +1,7 @@
 import { isForeignKeyViolation, isRecordNotFound, isUniqueViolation } from '../../db/errors.js';
 import { ConflictError, invalidField, NotFoundError } from '../errors.js';
 import { eventRepo } from './eventRepo.js';
-import type { EventInput } from './eventTypes.js';
+import type { EventInput, EventSearchFilters } from './eventTypes.js';
 
 /** What the event service needs from the outside world. `now` is injected so time rules are testable. */
 export interface EventServiceDeps {
@@ -94,6 +94,11 @@ export function createEventService({ now }: EventServiceDeps) {
      */
     listUpcoming() {
       return eventRepo.findStartingAfter(now());
+    },
+
+    /** Events matching the filters. */
+    search(filters: EventSearchFilters) {
+      return eventRepo.search(filters);
     },
   };
 }

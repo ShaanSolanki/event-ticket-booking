@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { eventInputSchema } from '../../domain/events/eventSchemas.js';
+import { eventInputSchema, eventSearchSchema } from '../../domain/events/eventSchemas.js';
 import type { EventService } from '../../domain/events/eventService.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { requireAuth } from '../middleware/requireAuth.js';
@@ -15,6 +15,10 @@ export function createEventsRouter(events: EventService): Router {
 
   router.get('/', requireAuth, async (_req, res) => {
     res.json({ events: await events.listUpcoming() });
+  });
+
+  router.get('/search', requireAuth, async (req, res) => {
+    res.json({ events: await events.search(parseInput(eventSearchSchema, req.query)) });
   });
 
   router.post('/', requireAuth, requireAdmin, async (req, res) => {

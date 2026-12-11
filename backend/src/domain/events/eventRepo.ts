@@ -1,5 +1,5 @@
 import { prisma } from '../../db/prisma.js';
-import type { EventInput } from './eventTypes.js';
+import type { EventInput, EventSearchFilters } from './eventTypes.js';
 
 /** Persistence for events. Services depend on this, never on Prisma directly. */
 export const eventRepo = {
@@ -25,6 +25,16 @@ export const eventRepo = {
       prisma.booking.deleteMany({ where: { eventId: id, status: 'CANCELLED' } }),
       prisma.event.delete({ where: { id } }),
     ]);
+  },
+
+  /** Events matching every given filter, soonest first. Text filters are partial and ignore case. */
+  search(filters: EventSearchFilters) {
+    return prisma.event.findMany({
+      where: {
+        name: filters.name ? { contains: filters.name, mode: 'insensitive' } : undefined,
+      },
+      orderBy: [{ startsAt: 'asc' }, { code: 'asc' }],
+    });
   },
 
   /** Events that start strictly after `moment`, soonest first. */

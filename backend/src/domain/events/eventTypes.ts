@@ -10,3 +10,8 @@ export interface EventInput {
   pricePaise: number;
   seatsAvailable: number;
 }
+
+/** Optional search filters. Every filter given must match (they combine with AND). */
+export interface EventSearchFilters {
+  name?: string;
+}
