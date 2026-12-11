@@ -1,11 +1,9 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
 import { prisma } from '../src/db/prisma.js';
 import { authHeader, makeAdmin, makeBooking, makeEvent, makeUser } from './helpers/factories.js';
+import { appAtNow as app, NOW, seatsLeft } from './helpers/clock.js';
 
-const NOW = new Date('2030-01-01T10:00:00.000Z');
-const app = createApp({ now: () => NOW });
 
 /**
  * An event with 8 seats left after `owner` booked 2 of its 10 seats.
@@ -16,10 +14,6 @@ async function bookedEvent(overrides: { startsAt?: Date } = {}) {
   const event = await makeEvent({ seatsAvailable: 8, ...overrides });
   const booking = await makeBooking(owner.user, event, { tickets: 2 });
   return { owner, event, booking };
-}
-
-async function seatsLeft(eventId: string) {
-  return (await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).seatsAvailable;
 }
 
 /** Polls Postgres until some session is waiting for a row lock (up to 5 s). */

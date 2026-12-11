@@ -1,21 +1,14 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
-import { prisma } from '../src/db/prisma.js';
 import { authHeader, makeAdmin, makeEvent, makeUser } from './helpers/factories.js';
+import { appAtNow as app, seatsLeft } from './helpers/clock.js';
 
-const NOW = new Date('2030-01-01T10:00:00.000Z');
-const app = createApp({ now: () => NOW });
 
 let adminToken: string;
 
 beforeEach(async () => {
   adminToken = (await makeAdmin()).token;
 });
-
-async function seatsLeft(eventId: string) {
-  return (await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).seatsAvailable;
-}
 
 describe('POST /api/events/:id/add-seats', () => {
   it('lets an admin add seats, increasing seatsAvailable by exactly that amount', async () => {

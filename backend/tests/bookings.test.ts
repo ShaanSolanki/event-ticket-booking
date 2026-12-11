@@ -1,18 +1,11 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
 import { prisma } from '../src/db/prisma.js';
 import { authHeader, makeEvent, makeUser } from './helpers/factories.js';
+import { appAtNow as app, NOW, seatsLeft } from './helpers/clock.js';
 
-/** Every test runs at this fixed moment, so "past" and "upcoming" never depend on the real clock. */
-const NOW = new Date('2030-01-01T10:00:00.000Z');
-const app = createApp({ now: () => NOW });
 
 /** Reads an event's current seat count straight from the database. */
-async function seatsLeft(eventId: string) {
-  return (await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).seatsAvailable;
-}
-
 function book(eventId: string, token: string, body: unknown) {
   return request(app).post(`/api/events/${eventId}/book`).set(authHeader(token)).send(body as object);
 }

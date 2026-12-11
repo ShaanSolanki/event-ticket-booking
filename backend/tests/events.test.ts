@@ -1,12 +1,9 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
 import { prisma } from '../src/db/prisma.js';
 import { authHeader, makeAdmin, makeBooking, makeEvent, makeUser } from './helpers/factories.js';
+import { appAtNow as app, NOW } from './helpers/clock.js';
 
-/** Every test runs at this fixed moment, so "upcoming" and "past" never depend on the real clock. */
-const NOW = new Date('2030-01-01T10:00:00.000Z');
-const app = createApp({ now: () => NOW });
 
 const jazzNight = {
   code: 'JAZZ-PUNE-01',

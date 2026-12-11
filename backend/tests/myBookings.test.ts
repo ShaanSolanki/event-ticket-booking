@@ -1,11 +1,9 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
 import { prisma } from '../src/db/prisma.js';
 import { authHeader, makeBooking, makeEvent, makeUser } from './helpers/factories.js';
+import { appAtNow as app } from './helpers/clock.js';
 
-const NOW = new Date('2030-01-01T10:00:00.000Z');
-const app = createApp({ now: () => NOW });
 
 describe('GET /api/bookings/me', () => {
   it('rejects a request without a token with 401 UNAUTHENTICATED', async () => {

@@ -1,10 +1,8 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
 import { authHeader, makeEvent, makeUser } from './helpers/factories.js';
+import { appAtNow as app, NOW } from './helpers/clock.js';
 
-const NOW = new Date('2030-01-01T10:00:00.000Z');
-const app = createApp({ now: () => NOW });
 
 let token: string;
 
