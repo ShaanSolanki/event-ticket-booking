@@ -1,7 +1,7 @@
 import { isUniqueViolation } from '../../db/errors.js';
 import type { Role } from '../../generated/prisma/enums.js';
-import { ConflictError } from '../errors.js';
-import { hashPassword } from './passwords.js';
+import { ConflictError, UnauthorizedError } from '../errors.js';
+import { hashPassword, TIMING_SAFE_DUMMY_HASH, verifyPassword } from './passwords.js';
 import { signToken } from './tokens.js';
 import { userRepo } from './userRepo.js';
 
@@ -62,9 +62,17 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
   }
 }
 
-/** Exchanges an email and password for a fresh access token. */
+/**
+ * Exchanges an email and password for a fresh access token. An unknown email
+ * and a wrong password fail identically (same error, similar timing), so the
+ * endpoint cannot be used to find out who has an account.
+ */
 export async function login(input: LoginInput): Promise<AuthResult> {
   const user = await userRepo.findByEmail(normaliseEmail(input.email));
-  if (!user) throw new Error('Login failed');
+  const passwordMatches = await verifyPassword(input.password, user?.passwordHash ?? TIMING_SAFE_DUMMY_HASH);
+
+  if (!user || !passwordMatches) {
+    throw new UnauthorizedError('INVALID_CREDENTIALS', 'Email or password is incorrect.');
+  }
   return { token: signToken({ userId: user.id, role: user.role }), user: toPublicUser(user) };
 }

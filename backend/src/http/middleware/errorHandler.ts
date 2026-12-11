@@ -1,9 +1,10 @@
 import type { ErrorRequestHandler } from 'express';
-import { ConflictError, DomainError, ValidationError } from '../../domain/errors.js';
+import { ConflictError, DomainError, UnauthorizedError, ValidationError } from '../../domain/errors.js';
 
 /** The one table that turns domain errors into HTTP status codes. */
 const STATUS_BY_ERROR: ReadonlyArray<[new (...args: never[]) => DomainError, number]> = [
   [ValidationError, 400],
+  [UnauthorizedError, 401],
   [ConflictError, 409],
 ];
 

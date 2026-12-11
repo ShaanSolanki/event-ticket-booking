@@ -20,3 +20,6 @@ export class ConflictError extends DomainError {}
 
 /** The request body or query failed validation. `details.fields` maps each bad field to a message. */
 export class ValidationError extends DomainError {}
+
+/** The caller is not authenticated: bad credentials, or a missing, invalid or expired token. */
+export class UnauthorizedError extends DomainError {}
