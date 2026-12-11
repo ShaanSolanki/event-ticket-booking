@@ -25,3 +25,6 @@ Thumbs.db
 # generated Prisma client (rebuilt by `prisma generate`)
 backend/src/generated/
 *.tsbuildinfo
+
+# local vitest JSON reports
+.vitest/
