@@ -1,4 +1,4 @@
-import { isRecordNotFound, isUniqueViolation } from '../../db/errors.js';
+import { isForeignKeyViolation, isRecordNotFound, isUniqueViolation } from '../../db/errors.js';
 import { ConflictError, invalidField, NotFoundError } from '../errors.js';
 import { eventRepo } from './eventRepo.js';
 import type { EventInput } from './eventTypes.js';
@@ -35,6 +35,14 @@ function eventNotFound(id: string): NotFoundError {
   return new NotFoundError('EVENT_NOT_FOUND', 'This event does not exist.', { id });
 }
 
+function eventHasBookings(id: string): ConflictError {
+  return new ConflictError(
+    'EVENT_HAS_BOOKINGS',
+    'This event has confirmed bookings, so it cannot be deleted. Those bookings must be cancelled first.',
+    { id },
+  );
+}
+
 export function createEventService({ now }: EventServiceDeps) {
   /** Events are created and rescheduled for the future only; booking a past event is impossible anyway. */
   function assertStartsInFuture(startsAt: Date): void {
@@ -63,12 +71,19 @@ export function createEventService({ now }: EventServiceDeps) {
       }
     },
 
-    /** Removes an event (admin only). */
+    /**
+     * Removes an event (admin only). Our rule where the brief is silent: an
+     * event with confirmed bookings cannot be deleted, because people hold
+     * tickets for it. Its cancelled bookings are deleted along with it.
+     */
     async remove(id: string): Promise<void> {
+      if ((await eventRepo.countConfirmedBookings(id)) > 0) throw eventHasBookings(id);
       try {
-        await eventRepo.delete(id);
+        await eventRepo.deleteWithCancelledBookings(id);
       } catch (error) {
         if (isRecordNotFound(error)) throw eventNotFound(id);
+        // A booking was confirmed between the count above and the delete.
+        if (isForeignKeyViolation(error)) throw eventHasBookings(id);
         throw error;
       }
     },

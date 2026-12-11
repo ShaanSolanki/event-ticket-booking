@@ -11,8 +11,20 @@ export const eventRepo = {
     return prisma.event.update({ where: { id }, data });
   },
 
-  delete(id: string) {
-    return prisma.event.delete({ where: { id } });
+  countConfirmedBookings(eventId: string) {
+    return prisma.booking.count({ where: { eventId, status: 'CONFIRMED' } });
+  },
+
+  /**
+   * Deletes the event and its cancelled bookings in one transaction. If a
+   * confirmed booking exists (even one created a moment ago), the event delete
+   * hits the RESTRICT foreign key, so the whole transaction rolls back.
+   */
+  deleteWithCancelledBookings(id: string) {
+    return prisma.$transaction([
+      prisma.booking.deleteMany({ where: { eventId: id, status: 'CANCELLED' } }),
+      prisma.event.delete({ where: { id } }),
+    ]);
   },
 
   /** Events that start strictly after `moment`, soonest first. */

@@ -24,6 +24,7 @@ model User {
   passwordHash String
   role         Role     @default(USER)
   createdAt    DateTime @default(now())
+  bookings     Booking[]
 }
 
 enum Category {
@@ -47,6 +48,34 @@ model Event {
   seatsAvailable Int
   createdAt      DateTime @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+  bookings       Booking[]
 
   @@index([startsAt])
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+model Booking {
+  id             String        @id @default(uuid())
+  userId         String
+  /// Restrict: a user with bookings cannot be deleted out from under them.
+  user           User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  eventId        String
+  /// Restrict: the database refuses to delete an event that still has bookings.
+  event          Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  /// CHECK >= 1 in the migration.
+  tickets        Int
+  /// The event's price when this booking was made. Later price edits do not change old bookings.
+  unitPricePaise Int
+  /// unitPricePaise * tickets. BIGINT because the largest price times the most seats overflows INTEGER.
+  totalPaise     BigInt
+  status         BookingStatus @default(CONFIRMED)
+  bookedAt       DateTime      @default(now()) @db.Timestamptz(3)
+  cancelledAt    DateTime?     @db.Timestamptz(3)
+
+  @@index([userId, bookedAt])
+  @@index([eventId, status])
 }
