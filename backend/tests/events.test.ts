@@ -157,3 +157,20 @@ describe('PUT /api/events/:id', () => {
     expect(res.body.error.details.fields).toHaveProperty('seatsAvailable');
   });
 });
+
+describe('PUT /api/events/:id with a code another event already uses', () => {
+  it("rejects it with 409 EVENT_CODE_TAKEN and leaves the event unchanged", async () => {
+    await makeEvent({ code: 'JAZZ-PUNE-01' });
+    const other = await makeEvent({ code: 'COMEDY-NIGHT', name: 'Comedy Night' });
+
+    const res = await request(app)
+      .put(`/api/events/${other.id}`)
+      .set(authHeader(adminToken))
+      .send({ ...jazzNight, code: 'Jazz-Pune-01' });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('EVENT_CODE_TAKEN');
+    const unchanged = await prisma.event.findUniqueOrThrow({ where: { id: other.id } });
+    expect(unchanged).toMatchObject({ code: 'COMEDY-NIGHT', name: 'Comedy Night' });
+  });
+});
