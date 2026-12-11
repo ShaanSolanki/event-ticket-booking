@@ -67,3 +67,20 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(res.body.error.code).toBe('BOOKING_NOT_FOUND');
   });
 });
+
+describe('POST /api/bookings/:id/cancel by someone other than the owner', () => {
+  it.each([
+    ['another user', makeUser],
+    ['an admin', makeAdmin],
+  ])('rejects %s with 403 FORBIDDEN and changes nothing', async (_who, makeCaller) => {
+    const { event, booking } = await bookedEvent();
+    const caller = await makeCaller();
+
+    const res = await cancel(booking.id, caller.token);
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+    expect(await statusOf(booking.id)).toBe('CONFIRMED');
+    expect(await seatsLeft(event.id)).toBe(8);
+  });
+});
