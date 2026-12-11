@@ -17,3 +17,6 @@ export abstract class DomainError extends Error {
 
 /** The request clashes with existing data, e.g. a duplicate email or event code. */
 export class ConflictError extends DomainError {}
+
+/** The request body or query failed validation. `details.fields` maps each bad field to a message. */
+export class ValidationError extends DomainError {}
