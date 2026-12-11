@@ -22,6 +22,18 @@ async function seatsLeft(eventId: string) {
   return (await prisma.event.findUniqueOrThrow({ where: { id: eventId } })).seatsAvailable;
 }
 
+/** Polls Postgres until some session is waiting for a row lock (up to 5 s). */
+async function waitUntilASessionIsBlockedOnALock() {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const waiting = await prisma.$queryRaw<{ n: number }[]>`
+      SELECT count(*)::int AS n FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+    if ((waiting[0]?.n ?? 0) > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error('No session became blocked on a lock within 5 seconds');
+}
+
 async function statusOf(bookingId: string) {
   return (await prisma.booking.findUniqueOrThrow({ where: { id: bookingId } })).status;
 }
@@ -113,12 +125,36 @@ describe('POST /api/bookings/:id/cancel on a booking that is already cancelled',
     expect(await seatsLeft(event.id)).toBe(10);
   });
 
-  it('lets exactly one of two simultaneous cancels succeed, so the seats come back once', async () => {
+  it('changes nothing when another cancel commits first while this one is mid-flight', async () => {
+    // Forces the race deterministically: a rival transaction cancels the booking
+    // but does not commit yet. The API request then reads the booking as still
+    // CONFIRMED (the rival's change is invisible until it commits) and blocks on
+    // the row lock at its conditional UPDATE. Only then does the rival commit.
     const { owner, event, booking } = await bookedEvent();
+    let commitRival!: () => void;
+    const rivalMayCommit = new Promise<void>((resolve) => (commitRival = resolve));
+    let rivalHoldsLock!: () => void;
+    const rivalLocked = new Promise<void>((resolve) => (rivalHoldsLock = resolve));
 
-    const responses = await Promise.all([cancel(booking.id, owner.token), cancel(booking.id, owner.token)]);
+    const rival = prisma.$transaction(
+      async (tx) => {
+        await tx.booking.update({ where: { id: booking.id }, data: { status: 'CANCELLED', cancelledAt: NOW } });
+        await tx.event.update({ where: { id: event.id }, data: { seatsAvailable: { increment: 2 } } });
+        rivalHoldsLock();
+        await rivalMayCommit;
+      },
+      { timeout: 15_000 },
+    );
+    await rivalLocked;
 
-    expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
-    expect(await seatsLeft(event.id)).toBe(10);
+    const apiResponse = cancel(booking.id, owner.token).then((res) => res);
+    await waitUntilASessionIsBlockedOnALock();
+    commitRival();
+    await rival;
+    const res = await apiResponse;
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('BOOKING_ALREADY_CANCELLED');
+    expect(await seatsLeft(event.id)).toBe(10); // returned once (by the rival), not twice
   });
 });
