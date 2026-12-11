@@ -15,4 +15,5 @@ export interface EventInput {
 export interface EventSearchFilters {
   name?: string;
   venue?: string;
+  category?: Category;
 }

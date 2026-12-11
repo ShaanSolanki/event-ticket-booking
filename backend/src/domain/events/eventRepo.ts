@@ -37,6 +37,7 @@ export const eventRepo = {
         startsAt: { gt: moment },
         name: filters.name ? { contains: filters.name, mode: 'insensitive' } : undefined,
         venue: filters.venue ? { contains: filters.venue, mode: 'insensitive' } : undefined,
+        category: filters.category,
       },
       orderBy: [{ startsAt: 'asc' }, { code: 'asc' }],
     });

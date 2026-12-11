@@ -58,4 +58,5 @@ const optionalText = z
 export const eventSearchSchema = z.object({
   name: optionalText,
   venue: optionalText,
+  category: z.enum(CATEGORIES, { error: `Category must be one of ${CATEGORIES.join(', ')}.` }).optional(),
 });
