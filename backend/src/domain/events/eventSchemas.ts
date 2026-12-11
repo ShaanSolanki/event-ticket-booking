@@ -71,13 +71,26 @@ const optionalText = z
   .optional()
   .transform((value) => (value ? value : undefined));
 
-/** Query-string filters for GET /api/events/search. */
-export const eventSearchSchema = z.object({
-  name: optionalText,
-  venue: optionalText,
-  category: z.enum(CATEGORIES, { error: `Category must be one of ${CATEGORIES.join(', ')}.` }).optional(),
-  from: optionalDateTime('From'),
-  to: optionalDateTime('To'),
-  minPrice: optionalPaise('Minimum price'),
-  maxPrice: optionalPaise('Maximum price'),
-});
+/**
+ * Query-string filters for GET /api/events/search. A range whose ends are
+ * the wrong way round is reported on its upper end (to / maxPrice), which is
+ * where the frontend shows the message.
+ */
+export const eventSearchSchema = z
+  .object({
+    name: optionalText,
+    venue: optionalText,
+    category: z.enum(CATEGORIES, { error: `Category must be one of ${CATEGORIES.join(', ')}.` }).optional(),
+    from: optionalDateTime('From'),
+    to: optionalDateTime('To'),
+    minPrice: optionalPaise('Minimum price'),
+    maxPrice: optionalPaise('Maximum price'),
+  })
+  .refine((f) => !(f.from && f.to && f.from > f.to), {
+    path: ['to'],
+    message: 'To must be on or after From.',
+  })
+  .refine((f) => !(f.minPrice !== undefined && f.maxPrice !== undefined && f.minPrice > f.maxPrice), {
+    path: ['maxPrice'],
+    message: 'Maximum price must be at least the minimum price.',
+  });
