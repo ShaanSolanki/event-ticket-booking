@@ -30,6 +30,8 @@ export interface TicketStubProps {
   /** Laid over the whole ticket, e.g. a "Sold out" stamp. */
   overlay?: ReactNode;
   className?: string;
+  /** Id of the element that names this ticket, usually its heading. */
+  labelledBy?: string;
 }
 
 /**
@@ -37,9 +39,10 @@ export interface TicketStubProps {
  * split by a dashed perforation with a half-circle notch at each end. The
  * stub sits on the right on wide screens and below on narrow ones.
  */
-export function TicketStub({ main, stub, muted = false, overlay, className }: TicketStubProps) {
+export function TicketStub({ main, stub, muted = false, overlay, className, labelledBy }: TicketStubProps) {
   return (
     <article
+      aria-labelledby={labelledBy}
       className={cx(
         'relative flex flex-col rounded-ticket border border-ink bg-card shadow-lift sm:flex-row',
         className,
