@@ -47,3 +47,29 @@ describe('POST /api/auth/register with an email that is already taken', () => {
     expect(await prisma.user.count()).toBe(1);
   });
 });
+
+describe('POST /api/auth/register with invalid input', () => {
+  it.each([
+    ['a malformed email', { ...asha, email: 'not-an-email' }, 'email'],
+    ['a password shorter than 8 characters', { ...asha, password: 'short' }, 'password'],
+    ['a missing name', { email: asha.email, password: asha.password }, 'name'],
+    ['a blank name', { ...asha, name: '   ' }, 'name'],
+  ])('rejects %s with 400 VALIDATION_FAILED naming the field', async (_case, body, field) => {
+    const res = await request(app).post('/api/auth/register').send(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    expect(res.body.error.details.fields).toHaveProperty(field);
+    expect(await prisma.user.count()).toBe(0);
+  });
+
+  it('rejects a body that is not valid JSON with 400 INVALID_JSON', async () => {
+    const res = await request(app)
+      .post('/api/auth/register')
+      .set('Content-Type', 'application/json')
+      .send('{"email": ');
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('INVALID_JSON');
+  });
+});
