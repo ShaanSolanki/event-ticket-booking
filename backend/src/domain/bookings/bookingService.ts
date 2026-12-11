@@ -39,9 +39,9 @@ export function createBookingService({ now }: BookingServiceDeps) {
     },
 
     /**
-     * Cancels a booking and puts its tickets back on sale. Business rule: only
-     * the user who made the booking may cancel it; admins included, nobody
-     * else can.
+     * Cancels a booking and puts its tickets back on sale. Business rules: only
+     * the user who made the booking may cancel it (not even an admin), and only
+     * before the event starts.
      */
     async cancel(userId: string, bookingId: string) {
       const attempt = await bookingRepo.cancel({ bookingId, requestedBy: userId, cancelledAt: now() });
@@ -52,6 +52,8 @@ export function createBookingService({ now }: BookingServiceDeps) {
           throw new NotFoundError('BOOKING_NOT_FOUND', 'This booking does not exist.', { id: bookingId });
         case 'not-owner':
           throw new ForbiddenError('FORBIDDEN', 'Only the person who made this booking can cancel it.');
+        case 'event-started':
+          throw new ConflictError('EVENT_STARTED', 'This event has already started, so the booking can no longer be cancelled.');
       }
     },
 
