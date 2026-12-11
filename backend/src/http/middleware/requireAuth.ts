@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { type TokenClaims, verifyToken } from '../../domain/auth/tokens.js';
 import { notAuthenticated } from '../../domain/errors.js';
 
@@ -20,3 +20,12 @@ export const requireAuth: RequestHandler = (req, _res, next) => {
   req.auth = verifyToken(token);
   next();
 };
+
+/**
+ * The caller recorded by requireAuth. Fails closed with 401 if a route ever
+ * uses it without requireAuth in front, instead of trusting a `!` assertion.
+ */
+export function callerOf(req: Request): TokenClaims {
+  if (!req.auth) throw notAuthenticated();
+  return req.auth;
+}
