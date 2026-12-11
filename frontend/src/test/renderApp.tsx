@@ -14,7 +14,7 @@ export const ADMIN: User = { id: 'user-admin', name: 'Admin', email: 'admin@exam
 /** Shows the current URL so tests can assert on navigation and URL-synced filters. */
 function LocationProbe() {
   const location = useLocation();
-  return <output data-testid="location">{location.pathname + location.search}</output>;
+  return <div data-testid="location">{location.pathname + location.search}</div>;
 }
 
 /**

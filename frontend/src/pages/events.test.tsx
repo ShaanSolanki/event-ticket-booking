@@ -26,7 +26,7 @@ describe('events page', () => {
     serveEvents([anEvent({ name: 'Ragas at Dusk' }), anEvent({ name: 'Derby Day', category: 'SPORTS' })]);
     renderApp('/events', { user: ASHA });
 
-    expect(screen.getByRole('status', { name: '' })).toHaveTextContent('Loading events');
+    expect(screen.getByRole('status', { name: 'Loading events' })).toBeInTheDocument();
     expect(await screen.findByRole('article', { name: 'Ragas at Dusk' })).toBeInTheDocument();
     expect(screen.getByRole('article', { name: 'Derby Day' })).toBeInTheDocument();
     expect(screen.getByText('2 upcoming events')).toBeInTheDocument();
@@ -83,8 +83,9 @@ describe('events page', () => {
   });
 
   it('shows an error with Try again when the events cannot be loaded, and recovers', async () => {
-    server.use(http.get(`${API}/api/events/search`, () => HttpResponse.error(), { once: true }));
     serveEvents([anEvent({ name: 'Ragas at Dusk' })]);
+    // Added last, so MSW tries it first; it answers once, then the list above takes over.
+    server.use(http.get(`${API}/api/events/search`, () => HttpResponse.error(), { once: true }));
     renderApp('/events', { user: ASHA });
 
     const alert = await screen.findByRole('alert');

@@ -26,7 +26,7 @@ describe('booking from the events page', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Book Ragas at Dusk' }));
     const sheet = screen.getByRole('dialog', { name: 'Ragas at Dusk' });
-    expect(within(sheet).getByText('₹1,499')).toBeInTheDocument();
+    expect(within(sheet).getByText('Per ticket').parentElement).toHaveTextContent('₹1,499');
 
     await userEvent.click(within(sheet).getByRole('button', { name: 'One ticket more' }));
     await userEvent.click(within(sheet).getByRole('button', { name: 'One ticket more' }));

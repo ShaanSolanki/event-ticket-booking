@@ -20,7 +20,7 @@ export function Skeleton({ className }: { className?: string }) {
  */
 export function Loading({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div role="status" aria-busy="true" className={className}>
+    <div role="status" aria-busy="true" aria-label={label} className={className}>
       <span className="sr-only">{label}</span>
       {children}
     </div>
