@@ -189,10 +189,31 @@ The design direction is "box office", not "SaaS dashboard" ([PLAN.md section 6](
 
 ### Tools I used
 
+- **Claude Code with Claude Opus 5.5** wrote nearly all of the code, tests, commit messages and docs in this repo. Every commit carries the `Co-authored-by: Claude Opus 5.5` trailer.
+- **Playwright**, driven by Claude Code, checked the running app in a real browser and took the screenshots.
+- PLAN.md was prepared with Claude in a separate planning chat before this repo started.
+
 ### How I used them
 
-### Where AI was wrong and I caught it
+1. **Plan.** Claude worked through PLAN.md one step at a time. After the backend was built, PLAN.md was updated to match it, with an exact API contract for the frontend (9d9b767).
+2. **Backend, red then green.** For each business rule Claude first committed a failing test marked `(red)`, saying why it fails, then the smallest code to pass marked `(green)`, with refactors as separate commits. The history has 51 red, 51 green and 6 refactor commits. The tests run against a real Postgres.
+3. **Frontend.** The design tokens and a `/styleguide` page came first, so the look could be reviewed before the screens. The key behaviours from the brief (Book disabled when sold out or started, the ticket stepper's limits, Cancel only when allowed) followed the same red/green rhythm, using React Testing Library and MSW.
+4. **Polish and docs.** An accessibility and phone-layout pass in the browser, then the seed script, test report and README.
+5. **Deploy.** Not deployed yet.
 
-### How TDD kept it honest
+### Where the AI was wrong and how it was caught
+
+Each of these is recorded in the commit history:
+
+- The scaffold left `react` and `react-dom` out of `frontend/package.json`; it only worked because other packages pulled them in (fixed in 2b0beb7).
+- A test of two simultaneous cancels passed even with the race-handling code removed, because the requests never actually overlapped. It was replaced with a test that forces the race with a held row lock, and that test fails 3 times out of 3 without the code (ebdb8c2, e18e62a).
+- Three frontend tests were wrong in how they found elements, not in what they checked, and were fixed in the green commit (7cd1597).
+- A test that passed as soon as it was written is labelled "(green on arrival)". The code it guards was broken locally to prove the test can fail (199fe1d, ea06ba7).
+- The booking code was first written the obvious way (read the seats, check, write). The concurrency test showed 10 bookings sold for 5 seats, and it was replaced by one conditional UPDATE (1d22e1c, cb1e961).
+- The passing tests missed problems that only showed in the browser: a focus ring that faded in, the booking sheet opening on Close, a total that lagged the keyboard, filters filling a 375 px screen, two contrast failures, and text running together or wrapping in the tables (5ffc8ed, cfa35ce, eebb96a).
 
 ### Reflection
+
+- 
+- 
+- 
