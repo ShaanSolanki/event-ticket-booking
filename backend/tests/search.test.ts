@@ -73,3 +73,23 @@ describe('GET /api/events/search: category', () => {
     expect(await searchCodes({ category: 'SPORTS' })).toEqual(['IPL', 'ISL']);
   });
 });
+
+describe('GET /api/events/search: date range', () => {
+  beforeEach(async () => {
+    await makeEvent({ code: 'JAN', startsAt: new Date('2030-01-20T14:00:00.000Z') });
+    await makeEvent({ code: 'FEB-START', startsAt: new Date('2030-02-01T00:00:00.000Z') });
+    await makeEvent({ code: 'FEB-MID', startsAt: new Date('2030-02-15T14:00:00.000Z') });
+    await makeEvent({ code: 'MAR', startsAt: new Date('2030-03-01T14:00:00.000Z') });
+  });
+
+  it('returns events starting between from and to, both ends included', async () => {
+    const codes = await searchCodes({ from: '2030-02-01T00:00:00.000Z', to: '2030-02-15T14:00:00.000Z' });
+
+    expect(codes).toEqual(['FEB-START', 'FEB-MID']);
+  });
+
+  it('accepts only one end of the range', async () => {
+    expect(await searchCodes({ from: '2030-02-10T00:00:00+05:30' })).toEqual(['FEB-MID', 'MAR']);
+    expect(await searchCodes({ to: '2030-01-31T23:59:59Z' })).toEqual(['JAN']);
+  });
+});
