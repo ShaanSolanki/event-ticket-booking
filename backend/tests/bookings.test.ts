@@ -133,3 +133,17 @@ describe('POST /api/events/:id/book for an event that cannot be booked', () => {
     expect(res.body.error.code).toBe('EVENT_NOT_FOUND');
   });
 });
+
+describe('POST /api/events/:id/book under concurrency', () => {
+  it('never oversells: 10 simultaneous requests for the last 5 seats give exactly 5 bookings', async () => {
+    const event = await makeEvent({ seatsAvailable: 5 });
+    const buyers = await Promise.all(Array.from({ length: 10 }, () => makeUser()));
+
+    const responses = await Promise.all(buyers.map(({ token }) => book(event.id, token, { tickets: 1 })));
+
+    const statuses = responses.map((r) => r.status).sort();
+    expect(statuses).toEqual([201, 201, 201, 201, 201, 409, 409, 409, 409, 409]);
+    expect(await seatsLeft(event.id)).toBe(0);
+    expect(await prisma.booking.count({ where: { eventId: event.id } })).toBe(5);
+  });
+});
