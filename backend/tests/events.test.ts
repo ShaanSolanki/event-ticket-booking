@@ -194,3 +194,32 @@ describe('DELETE /api/events/:id', () => {
     expect(res.body.error.code).toBe('EVENT_NOT_FOUND');
   });
 });
+
+describe('admin-only event routes', () => {
+  /** Each write route, aimed at an existing event where it needs one. */
+  const writes = [
+    ['POST /api/events', (id: string) => request(app).post('/api/events').send({ ...jazzNight, code: `NEW-${id.slice(0, 8)}` })],
+    ['PUT /api/events/:id', (id: string) => request(app).put(`/api/events/${id}`).send({ ...jazzNight, name: 'Hijacked' })],
+    ['DELETE /api/events/:id', (id: string) => request(app).delete(`/api/events/${id}`)],
+  ] as const;
+
+  it.each(writes)('%s rejects a USER with 403 FORBIDDEN and changes nothing', async (_route, send) => {
+    const { token } = await makeUser();
+    const event = await makeEvent({ code: 'UNTOUCHED' });
+
+    const res = await send(event.id).set(authHeader(token));
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+    expect(await prisma.event.findMany()).toEqual([event]);
+  });
+
+  it.each(writes)('%s rejects a request with no token with 401 and changes nothing', async (_route, send) => {
+    const event = await makeEvent({ code: 'UNTOUCHED' });
+
+    const res = await send(event.id);
+
+    expect(res.status).toBe(401);
+    expect(await prisma.event.findMany()).toEqual([event]);
+  });
+});
