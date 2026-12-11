@@ -71,6 +71,16 @@ export function createEventService({ now }: EventServiceDeps) {
       }
     },
 
+    /** Adds seats to an event (admin only). */
+    async addSeats(id: string, seats: number) {
+      try {
+        return await eventRepo.addSeats(id, seats);
+      } catch (error) {
+        if (isRecordNotFound(error)) throw eventNotFound(id);
+        throw error;
+      }
+    },
+
     /**
      * Removes an event (admin only). Our rule where the brief is silent: an
      * event with confirmed bookings cannot be deleted, because people hold

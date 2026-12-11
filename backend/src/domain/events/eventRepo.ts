@@ -11,6 +11,14 @@ export const eventRepo = {
     return prisma.event.update({ where: { id }, data });
   },
 
+  /**
+   * Adds seats with an atomic increment (seats = seats + n in SQL), so it
+   * cannot lose a concurrent booking's decrement the way read-then-write would.
+   */
+  addSeats(id: string, seats: number) {
+    return prisma.event.update({ where: { id }, data: { seatsAvailable: { increment: seats } } });
+  },
+
   countConfirmedBookings(eventId: string) {
     return prisma.booking.count({ where: { eventId, status: 'CONFIRMED' } });
   },
