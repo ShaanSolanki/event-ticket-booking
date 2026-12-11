@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { MAX_SEATS } from '../events/eventSchemas.js';
+import { countOfAtLeastOne } from '../schemaFields.js';
 
 /**
  * Body of POST /api/events/:id/book. Tickets must be a whole JSON number of at
@@ -7,9 +8,5 @@ import { MAX_SEATS } from '../events/eventSchemas.js';
  * enough seats are left is checked against the database, not here.
  */
 export const bookTicketsSchema = z.object({
-  tickets: z
-    .number({ error: 'Tickets must be a whole number of at least 1.' })
-    .int('Tickets must be a whole number of at least 1.')
-    .min(1, 'Tickets must be a whole number of at least 1.')
-    .max(MAX_SEATS, `Tickets must be at most ${MAX_SEATS.toLocaleString('en-IN')}.`),
+  tickets: countOfAtLeastOne('Tickets', MAX_SEATS, `Tickets must be at most ${MAX_SEATS.toLocaleString('en-IN')}.`),
 });

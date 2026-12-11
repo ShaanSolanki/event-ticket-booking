@@ -1,5 +1,6 @@
 import { isForeignKeyViolation, isRecordNotFound, isUniqueViolation } from '../../db/errors.js';
-import { ConflictError, invalidField, NotFoundError } from '../errors.js';
+import { ConflictError, invalidField } from '../errors.js';
+import { eventNotFound } from './eventErrors.js';
 import { eventRepo } from './eventRepo.js';
 import type { EventInput, EventSearchFilters } from './eventTypes.js';
 
@@ -29,10 +30,6 @@ async function withUniqueCode<T>(code: string, write: () => Promise<T>): Promise
     }
     throw error;
   }
-}
-
-function eventNotFound(id: string): NotFoundError {
-  return new NotFoundError('EVENT_NOT_FOUND', 'This event does not exist.', { id });
 }
 
 /** Runs a write on one event and turns "no such row" (Prisma P2025) into 404 EVENT_NOT_FOUND. */

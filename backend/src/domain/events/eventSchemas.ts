@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { countOfAtLeastOne, requiredText, wholeNumber } from '../schemaFields.js';
 
 export const CATEGORIES = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE', 'OTHER'] as const;
 
@@ -6,22 +7,7 @@ export const CATEGORIES = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE', 'OTHER'
 export const MAX_PRICE_PAISE = 10_000_000; // ₹1,00,000 per ticket
 export const MAX_SEATS = 100_000;
 
-/** A whole, non-negative number. Strings like "100" are rejected on purpose: clients must send JSON numbers. */
-function wholeNumber(label: string, max: number) {
-  return z
-    .number({ error: `${label} is required and must be a number.` })
-    .int(`${label} must be a whole number.`)
-    .min(0, `${label} cannot be negative.`)
-    .max(max, `${label} must be at most ${max.toLocaleString('en-IN')}.`);
-}
-
-function requiredText(label: string, max: number) {
-  return z
-    .string({ error: `${label} is required.` })
-    .trim()
-    .min(1, `${label} is required.`)
-    .max(max, `${label} must be at most ${max} characters.`);
-}
+const categorySchema = z.enum(CATEGORIES, { error: `Category must be one of ${CATEGORIES.join(', ')}.` });
 
 /**
  * The full set of event details, used for both create (POST) and update (PUT).
@@ -35,7 +21,7 @@ export const eventInputSchema = z.object({
     .regex(/^[A-Za-z0-9-]{3,30}$/, 'Code must be 3 to 30 letters, digits or dashes.'),
   name: requiredText('Name', 120),
   venue: requiredText('Venue', 160),
-  category: z.enum(CATEGORIES, { error: `Category must be one of ${CATEGORIES.join(', ')}.` }),
+  category: categorySchema,
   startsAt: z.iso
     .datetime({
       offset: true,
@@ -80,7 +66,7 @@ export const eventSearchSchema = z
   .object({
     name: optionalText,
     venue: optionalText,
-    category: z.enum(CATEGORIES, { error: `Category must be one of ${CATEGORIES.join(', ')}.` }).optional(),
+    category: categorySchema.optional(),
     from: optionalDateTime('From'),
     to: optionalDateTime('To'),
     minPrice: optionalPaise('Minimum price'),
@@ -97,9 +83,5 @@ export const eventSearchSchema = z
 
 /** Body of POST /api/events/:id/add-seats: a whole JSON number of at least 1 (never a removal). */
 export const addSeatsSchema = z.object({
-  seats: z
-    .number({ error: 'Seats must be a whole number of at least 1.' })
-    .int('Seats must be a whole number of at least 1.')
-    .min(1, 'Seats must be a whole number of at least 1.')
-    .max(MAX_SEATS, `Seats must be at most ${MAX_SEATS.toLocaleString('en-IN')} at a time.`),
+  seats: countOfAtLeastOne('Seats', MAX_SEATS, `Seats must be at most ${MAX_SEATS.toLocaleString('en-IN')} at a time.`),
 });

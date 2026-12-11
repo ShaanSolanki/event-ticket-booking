@@ -1,4 +1,5 @@
 import { ConflictError, ForbiddenError, NotFoundError } from '../errors.js';
+import { eventNotFound } from '../events/eventErrors.js';
 import { bookingRepo } from './bookingRepo.js';
 import { type MyBookingDto, toBookingDto } from './bookingTypes.js';
 
@@ -30,7 +31,7 @@ export function createBookingService({ now }: BookingServiceDeps) {
         case 'booked':
           return toBookingDto(attempt.booking);
         case 'event-not-found':
-          throw new NotFoundError('EVENT_NOT_FOUND', 'This event does not exist.', { id: eventId });
+          throw eventNotFound(eventId);
         case 'event-started':
           throw new ConflictError('EVENT_STARTED', 'This event has already started, so it can no longer be booked.');
         case 'not-enough-seats':

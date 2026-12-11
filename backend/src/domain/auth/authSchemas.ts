@@ -1,15 +1,12 @@
 import { z } from 'zod';
+import { requiredText } from '../schemaFields.js';
 
 /**
  * Registration input. The password limit of 72 matches bcrypt, which ignores
  * anything past 72 bytes; accepting longer passwords would silently weaken them.
  */
 export const registerSchema = z.object({
-  name: z
-    .string({ error: 'Name is required.' })
-    .trim()
-    .min(1, 'Name is required.')
-    .max(100, 'Name must be at most 100 characters.'),
+  name: requiredText('Name', 100),
   email: z
     .string({ error: 'Email is required.' })
     .trim()
