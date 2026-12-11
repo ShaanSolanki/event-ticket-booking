@@ -31,3 +31,8 @@ export class ForbiddenError extends DomainError {}
 export function notAuthenticated(): UnauthorizedError {
   return new UnauthorizedError('UNAUTHENTICATED', 'Please log in to continue.');
 }
+
+/** A ValidationError for one field, in the same shape parseInput produces. */
+export function invalidField(field: string, message: string): ValidationError {
+  return new ValidationError('VALIDATION_FAILED', 'Some fields are invalid.', { fields: { [field]: message } });
+}

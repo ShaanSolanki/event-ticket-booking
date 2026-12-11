@@ -1,5 +1,5 @@
 import { isUniqueViolation } from '../../db/errors.js';
-import { ConflictError } from '../errors.js';
+import { ConflictError, invalidField } from '../errors.js';
 import { eventRepo } from './eventRepo.js';
 import type { EventInput } from './eventTypes.js';
 
@@ -31,10 +31,18 @@ async function withUniqueCode<T>(code: string, write: () => Promise<T>): Promise
   }
 }
 
-export function createEventService(_deps: EventServiceDeps) {
+export function createEventService({ now }: EventServiceDeps) {
+  /** Events are created and rescheduled for the future only; booking a past event is impossible anyway. */
+  function assertStartsInFuture(startsAt: Date): void {
+    if (startsAt <= now()) {
+      throw invalidField('startsAt', 'Start time must be in the future.');
+    }
+  }
+
   return {
     /** Adds a new event (admin only; the route enforces that). */
     create(input: EventInput) {
+      assertStartsInFuture(input.startsAt);
       const event = { ...input, code: normaliseCode(input.code) };
       return withUniqueCode(event.code, () => eventRepo.create(event));
     },

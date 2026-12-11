@@ -1,0 +1,47 @@
+import { z } from 'zod';
+
+export const CATEGORIES = ['CONCERT', 'CONFERENCE', 'SPORTS', 'THEATRE', 'OTHER'] as const;
+
+/** Upper bounds that keep values sane and far from Postgres INTEGER overflow. */
+export const MAX_PRICE_PAISE = 10_000_000; // ₹1,00,000 per ticket
+export const MAX_SEATS = 100_000;
+
+/** A whole, non-negative number. Strings like "100" are rejected on purpose: clients must send JSON numbers. */
+function wholeNumber(label: string, max: number) {
+  return z
+    .number({ error: `${label} is required and must be a number.` })
+    .int(`${label} must be a whole number.`)
+    .min(0, `${label} cannot be negative.`)
+    .max(max, `${label} must be at most ${max.toLocaleString('en-IN')}.`);
+}
+
+function requiredText(label: string, max: number) {
+  return z
+    .string({ error: `${label} is required.` })
+    .trim()
+    .min(1, `${label} is required.`)
+    .max(max, `${label} must be at most ${max} characters.`);
+}
+
+/**
+ * The full set of event details, used for both create (POST) and update (PUT).
+ * Whether startsAt is in the future depends on the clock, so the service
+ * checks that, not this schema.
+ */
+export const eventInputSchema = z.object({
+  code: z
+    .string({ error: 'Code is required.' })
+    .trim()
+    .regex(/^[A-Za-z0-9-]{3,30}$/, 'Code must be 3 to 30 letters, digits or dashes.'),
+  name: requiredText('Name', 120),
+  venue: requiredText('Venue', 160),
+  category: z.enum(CATEGORIES, { error: `Category must be one of ${CATEGORIES.join(', ')}.` }),
+  startsAt: z.iso
+    .datetime({
+      offset: true,
+      error: 'Start time must be an ISO date-time with a time zone, e.g. 2030-02-14T19:30:00+05:30.',
+    })
+    .transform((value) => new Date(value)),
+  pricePaise: wholeNumber('Price', MAX_PRICE_PAISE),
+  seatsAvailable: wholeNumber('Seats', MAX_SEATS),
+});
