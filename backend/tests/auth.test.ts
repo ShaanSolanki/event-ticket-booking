@@ -91,3 +91,31 @@ describe('POST /api/auth/login', () => {
     expect(claims.exp).toBeGreaterThan(Date.now() / 1000);
   });
 });
+
+describe('POST /api/auth/login with bad credentials', () => {
+  it('rejects a wrong password with 401 INVALID_CREDENTIALS and no token', async () => {
+    await request(app).post('/api/auth/register').send(asha).expect(201);
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: asha.email, password: 'wrong-password' });
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
+    expect(res.body.token).toBeUndefined();
+  });
+
+  it('answers an unknown email exactly like a wrong password, so accounts cannot be discovered', async () => {
+    await request(app).post('/api/auth/register').send(asha).expect(201);
+    const wrongPassword = await request(app)
+      .post('/api/auth/login')
+      .send({ email: asha.email, password: 'wrong-password' });
+
+    const unknownEmail = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'nobody@example.com', password: 'whatever-123' });
+
+    expect(unknownEmail.status).toBe(401);
+    expect(unknownEmail.body).toEqual(wrongPassword.body);
+  });
+});
