@@ -41,3 +41,22 @@ describe('POST /api/events/:id/add-seats', () => {
     expect(res.body.error.code).toBe('EVENT_NOT_FOUND');
   });
 });
+
+describe('POST /api/events/:id/add-seats with an invalid seat count', () => {
+  it.each([
+    ['zero', { seats: 0 }],
+    ['a negative number', { seats: -1 }],
+    ['a fraction', { seats: 1.5 }],
+    ['a string', { seats: '50' }],
+    ['a missing value', {}],
+  ])('rejects %s with 400 VALIDATION_FAILED and leaves the seats unchanged', async (_case, body) => {
+    const event = await makeEvent({ seatsAvailable: 10 });
+
+    const res = await request(app).post(`/api/events/${event.id}/add-seats`).set(authHeader(adminToken)).send(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    expect(res.body.error.details.fields).toHaveProperty('seats');
+    expect(await seatsLeft(event.id)).toBe(10);
+  });
+});
