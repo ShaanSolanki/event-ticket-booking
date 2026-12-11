@@ -5,6 +5,6 @@ import { TEST_DATABASE_URL } from './testDatabaseUrl.js';
 export default function setup(): void {
   execSync('npx prisma migrate deploy', {
     stdio: 'inherit',
-    env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL },
+    env: { ...process.env, DATABASE_URL: TEST_DATABASE_URL, PRISMA_HIDE_UPDATE_MESSAGE: '1' },
   });
 }
