@@ -144,3 +144,21 @@ describe('GET /api/events/search: combined filters', () => {
     expect(res.body).toEqual({ events: [] });
   });
 });
+
+describe('GET /api/events/search with invalid filters', () => {
+  it.each([
+    ['an unknown category', { category: 'OPERA' }, 'category'],
+    ['a from that is not a date-time', { from: 'tomorrow' }, 'from'],
+    ['a to without a time zone', { to: '2030-02-01T10:00:00' }, 'to'],
+    ['a price that is not whole paise', { minPrice: '99.50' }, 'minPrice'],
+    ['a negative price', { maxPrice: '-1' }, 'maxPrice'],
+    ['a from after the to', { from: '2030-03-01T00:00:00Z', to: '2030-02-01T00:00:00Z' }, 'to'],
+    ['a minPrice above the maxPrice', { minPrice: '5000', maxPrice: '100' }, 'maxPrice'],
+  ])('rejects %s with 400 VALIDATION_FAILED naming the field', async (_case, query, field) => {
+    const res = await request(app).get('/api/events/search').query(query).set(authHeader(token));
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    expect(res.body.error.details.fields).toHaveProperty(field);
+  });
+});
