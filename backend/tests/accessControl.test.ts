@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { signToken } from '../src/domain/auth/tokens.js';
 import { errorHandler } from '../src/http/middleware/errorHandler.js';
 import { requireAuth } from '../src/http/middleware/requireAuth.js';
+import { requireAdmin } from '../src/http/middleware/requireAdmin.js';
 
 /**
  * A throwaway app with one route behind the given guards, so the middleware is
@@ -45,5 +46,33 @@ describe('requireAuth', () => {
 
     expect(res.status).toBe(200);
     expect(res.body.auth).toEqual({ userId: 'user-123', role: 'USER' });
+  });
+});
+
+describe('requireAdmin (always mounted after requireAuth)', () => {
+  const app = appGuardedBy(requireAuth, requireAdmin);
+
+  it('rejects a USER with 403 FORBIDDEN', async () => {
+    const token = signToken({ userId: 'user-123', role: 'USER' });
+
+    const res = await request(app).get('/guarded').set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('lets an ADMIN through', async () => {
+    const token = signToken({ userId: 'admin-1', role: 'ADMIN' });
+
+    const res = await request(app).get('/guarded').set('Authorization', `Bearer ${token}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body.auth).toEqual({ userId: 'admin-1', role: 'ADMIN' });
+  });
+
+  it('still answers 401, not 403, when there is no token at all', async () => {
+    const res = await request(app).get('/guarded');
+
+    expect(res.status).toBe(401);
   });
 });
