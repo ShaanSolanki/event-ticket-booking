@@ -99,3 +99,18 @@ describe('GET /api/events access', () => {
     expect(res.body.events).toEqual(expect.any(Array));
   });
 });
+
+describe('GET /api/events', () => {
+  it('lists only upcoming events, soonest first', async () => {
+    const { token } = await makeUser();
+    await makeEvent({ code: 'LATER', startsAt: new Date('2030-03-01T10:00:00.000Z') });
+    await makeEvent({ code: 'PAST', startsAt: new Date('2029-12-31T10:00:00.000Z') });
+    await makeEvent({ code: 'SOON', startsAt: new Date('2030-01-01T10:01:00.000Z') });
+    await makeEvent({ code: 'STARTING-NOW', startsAt: NOW });
+
+    const res = await request(app).get('/api/events').set(authHeader(token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.events.map((e: { code: string }) => e.code)).toEqual(['SOON', 'LATER']);
+  });
+});
