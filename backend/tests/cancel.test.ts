@@ -100,3 +100,25 @@ describe('POST /api/bookings/:id/cancel once the event has started', () => {
     expect(await seatsLeft(event.id)).toBe(8);
   });
 });
+
+describe('POST /api/bookings/:id/cancel on a booking that is already cancelled', () => {
+  it('rejects a second cancel with 409 BOOKING_ALREADY_CANCELLED and returns the seats only once', async () => {
+    const { owner, event, booking } = await bookedEvent();
+    await cancel(booking.id, owner.token).expect(200);
+
+    const res = await cancel(booking.id, owner.token);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('BOOKING_ALREADY_CANCELLED');
+    expect(await seatsLeft(event.id)).toBe(10);
+  });
+
+  it('lets exactly one of two simultaneous cancels succeed, so the seats come back once', async () => {
+    const { owner, event, booking } = await bookedEvent();
+
+    const responses = await Promise.all([cancel(booking.id, owner.token), cancel(booking.id, owner.token)]);
+
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(await seatsLeft(event.id)).toBe(10);
+  });
+});
