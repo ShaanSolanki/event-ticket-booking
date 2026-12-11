@@ -19,34 +19,44 @@ This plan is for the Incubyte TDD kata in `assessment.pdf`. Read the PDF first; 
 
 ```
 src/
-  app.ts                 express app, no listen (tests import this)
+  app.ts                 createApp({ now }): express app, no listen (tests import this with a fixed clock)
   server.ts              listen only
   config.ts              env parsing with zod, fails fast
   http/
-    routes/              thin: parse -> call service -> map result
-    middleware/          requireAuth, requireAdmin, errorHandler
+    routes/              thin: parse -> call service -> send result (auth, events, bookings, health)
+    middleware/          requireAuth (+ callerOf), requireAdmin, errorHandler
+    validate.ts          parseInput(schema, input) -> typed value or 400 VALIDATION_FAILED
   domain/
-    errors.ts            DomainError subclasses -> HTTP status in one place
-    events/              eventService.ts, eventRepo.ts, eventSchemas.ts
-    bookings/            bookingService.ts, bookingRepo.ts
-    auth/                authService.ts, passwords.ts, tokens.ts
-  db/prisma.ts
+    errors.ts            DomainError subclasses; errorHandler maps each to an HTTP status in one table
+    auth/                authService, authSchemas, userRepo, passwords, tokens
+    events/              eventService, eventRepo, eventSchemas, eventTypes
+    bookings/            bookingService, bookingRepo, bookingSchemas, bookingTypes
+  db/                    prisma.ts (client + pingDatabase), errors.ts (P2002 / P2003 / P2025 helpers)
+  generated/prisma/      Prisma client (git-ignored, rebuilt by `prisma generate`)
 tests/
-  auth.test.ts events.test.ts search.test.ts bookings.test.ts cancel.test.ts
-  helpers/               resetDb, makeUser, makeAdmin, makeEvent, authHeader
+  health auth accessControl events search bookings addSeats myBookings cancel (.test.ts)
+  helpers/               resetDb, factories (makeUser, makeAdmin, makeEvent, makeBooking, authHeader)
 ```
 
 Rules: routes never touch Prisma directly; services never see `req`/`res`. That split is the SOLID story for the interview.
+
+Services are built by factories that take their dependencies (`createEventService({ now })`, `createBookingService({ now })`), and `createApp` builds each one once. Repos return *outcomes* (`booked`, `event-started`, `not-enough-seats`, ...) and the service turns each into the right DomainError, so business decisions stay in the service even when the check has to run inside a database transaction.
 
 Comments (the brief asks for "meaningful comments"): explain *why*, not *what*. Every service function gets a short doc comment naming the business rule it enforces. Non-obvious choices get a one-line reason where they happen, for example the conditional `UPDATE`, the price snapshot and the delete policy. Don't write comments that repeat the code.
 
 ## 3. Data model
 
-- **User**: id, name, email (unique), passwordHash, role, createdAt
-- **Event**: id, code (unique), name, venue, category (enum: CONCERT, CONFERENCE, SPORTS, THEATRE, OTHER), startsAt (timestamptz), pricePaise (int, CHECK >= 0), seatsAvailable (int, CHECK >= 0), createdAt, updatedAt
-- **Booking**: id, userId, eventId, tickets, unitPricePaise, totalPaise, status (CONFIRMED / CANCELLED), bookedAt, cancelledAt
+- **User**: id (uuid), name, email (unique, stored trimmed and lower-case), passwordHash (bcrypt, cost 10), role (USER / ADMIN, default USER), createdAt
+- **Event**: id (uuid), code (unique, stored trimmed and upper-case), name, venue, category (enum: CONCERT, CONFERENCE, SPORTS, THEATRE, OTHER), startsAt (timestamptz, indexed), pricePaise (int, CHECK >= 0), seatsAvailable (int, CHECK >= 0), createdAt, updatedAt
+- **Booking**: id (uuid), userId (FK, RESTRICT), eventId (FK, RESTRICT), tickets (int, CHECK >= 1), unitPricePaise (int, CHECK >= 0), totalPaise (**BIGINT**, CHECK = unitPricePaise × tickets), status (CONFIRMED / CANCELLED), bookedAt, cancelledAt (null until cancelled); indexes on (userId, bookedAt) and (eventId, status)
 
 Money is stored as integer paise (`pricePaise` / `unitPricePaise` / `totalPaise`), never as floats; the UI converts paise to rupees for display. The price is copied onto the booking at booking time, so a later price edit does not change old bookings.
+
+`totalPaise` is BIGINT because the largest price (₹1,00,000) times the most seats (1,00,000) is 10¹² paise, which overflows a Postgres INTEGER. The API sends it as a JSON number, which is exact up to about 9 × 10¹⁵.
+
+Limits enforced by validation: price 0 to 10,000,000 paise (₹1,00,000); seats 0 to 100,000; name up to 120 characters, venue up to 160; code 3 to 30 letters, digits or dashes; password 8 to 72 characters (bcrypt ignores bytes past 72).
+
+The CHECK constraints are hand-written into the migrations (Prisma cannot express them), so the database refuses bad data even if the app has a bug.
 
 ## 4. Business rules, and the test that proves each one
 
@@ -54,27 +64,61 @@ Money is stored as integer paise (`pricePaise` / `unitPricePaise` / `totalPaise`
 |---|---|---|
 | Protected routes (the PDF marks every event and booking route "Protected") | `requireAuth` on all `/api/events*` and `/api/bookings*` routes; only `/api/auth/*` is public | no token or a bad token on `GET /api/events`, `GET /api/events/search`, book, `GET /api/bookings/me` -> 401 |
 | Upcoming events only | list and search both filter `startsAt > now()` (injected clock); list sorted by `startsAt` ascending | a past event is in the DB but absent from both list and search; order asserted |
-| Unique event code | DB unique index + service maps P2002 to `409 EVENT_CODE_TAKEN`; same on update | create twice -> 409; update B to A's code -> 409 |
-| Tickets: integer >= 1 and <= seats | zod `int().min(1)`; seat check inside the transaction | 0, -1, 1.5, "2", more than available -> 400/409 and `seatsAvailable` unchanged |
-| No past events | service compares `startsAt` with an injected clock | event 1 minute ago -> 409 `EVENT_STARTED` |
-| Race-safe seat count | `UPDATE "Event" SET seats = seats - $n WHERE id = $id AND seats >= $n` inside `$transaction`, check rowcount | 10 parallel bookings for 5 seats -> exactly 5 succeed |
-| Booking record | stores user, event, tickets, unit price, total, bookedAt, status | response + DB row asserted |
-| Cancel: owner only, before start, once | 403 for other user, 409 if started, 409 if already cancelled; seats returned in the same transaction | four separate tests |
-| Admin only | `requireAdmin` middleware | USER on POST/PUT/DELETE/add-seats -> 403 |
-| Add seats: integer >= 1 | zod `int().min(1)`; atomic `seats = seats + $n` | 0, -1, 1.5, "50" -> 400 and `seatsAvailable` unchanged; valid request adds exactly n |
-| Delete event with bookings | reject with 409 while confirmed bookings exist (explain the choice in README) | test |
+| Unique event code | DB unique index on the upper-cased code; service maps P2002 to `409 EVENT_CODE_TAKEN`; same on update | create with the same code in another letter case -> 409; update B to A's code -> 409 |
+| Unique email | DB unique index on the lower-cased email; P2002 -> `409 EMAIL_TAKEN` | register twice, second time in another letter case -> 409 |
+| Events start in the future | service compares the new `startsAt` with the injected clock on create and update | a start time before "now" -> 400 naming `startsAt` |
+| Tickets: integer >= 1 and <= seats | zod `int().min(1)`, JSON numbers only; seat check in the conditional UPDATE | 0, -1, 1.5, "2", null, missing -> 400; more than left or sold out -> `409 NOT_ENOUGH_SEATS`; `seatsAvailable` unchanged every time |
+| No past events | the conditional UPDATE requires `startsAt > now` (injected clock); an event starting exactly now has started | past event and "starts now" -> `409 EVENT_STARTED` |
+| Race-safe seat count | `UPDATE "Event" SET "seatsAvailable" = "seatsAvailable" - n WHERE id = ? AND "startsAt" > now AND "seatsAvailable" >= n RETURNING "pricePaise"` inside the booking transaction; no row back -> re-read to report why | 10 parallel bookings for 5 seats -> exactly five 201s. This test failed 3/3 against the earlier read-then-write version, and passes against this one. |
+| Booking record | stores user, event, tickets, unit price (taken from the same UPDATE's RETURNING row), total, bookedAt from the clock, status | response + DB row asserted; My Bookings still shows the old price after the event price changes |
+| Cancel: owner only, before start, once | inside one transaction: 404 / 403 (admins too) / 409 already cancelled / 409 started, then a conditional `updateMany WHERE status = CONFIRMED`; seats are returned only if that update changed the row | one test per rule, plus a deterministic race test: a rival transaction holds an uncommitted cancel and the API request blocks on its row lock, then must answer 409 without returning seats twice |
+| Admin only | `requireAuth` + `requireAdmin` listed on each route | USER on POST/PUT/DELETE/add-seats -> 403; no token -> 401; data unchanged |
+| Add seats: integer >= 1 | zod `int().min(1)`, JSON numbers only; atomic `seats = seats + n` | 0, -1, 1.5, "50", missing -> 400 and `seatsAvailable` unchanged; valid request adds exactly n |
+| Delete event with bookings | 409 `EVENT_HAS_BOOKINGS` while any booking is confirmed; otherwise the event and its cancelled bookings are deleted in one transaction. The RESTRICT foreign key turns a booking that sneaks in between the check and the delete into 409 too | confirmed booking -> 409 and nothing deleted; only cancelled bookings -> 204 and all gone |
 
 Inject the clock (`now: () => Date`) into services so the time rules can be tested without sleeping.
 
-**Our choices where the PDF is silent** (say so in the README): deleting an event that has confirmed bookings returns 409; cancelling someone else's booking returns 403 (not 404); `tickets` and `seats` must be JSON integers, so the string `"2"` is rejected; search, like the list, shows upcoming events only.
+A test that passes the moment it is written is committed as "(green on arrival)", with the reason in the message. Where it guards a branch, break that branch locally to prove the test can fail, then restore it. Never fake a red.
 
-## 5. API error shape
+**Our choices where the PDF is silent** (say so in the README):
+- Deleting an event that has confirmed bookings returns 409. Its cancelled bookings are deleted with it.
+- Cancelling someone else's booking returns 403 (not 404), and admins cannot cancel other people's bookings either.
+- `tickets` and `seats` must be JSON integers, so the string `"2"` is rejected.
+- Search, like the list, shows upcoming events only. An event starting exactly now counts as started.
+- Events can only be created or rescheduled with a start time in the future.
+- Event codes and emails are compared ignoring letter case.
+- PUT replaces the whole event: the body must contain every field.
+- Login gives the same 401 (and takes about as long) for an unknown email as for a wrong password, so accounts cannot be discovered.
+- Register returns a token too, so the frontend can log the user in straight away.
+- My Bookings includes `canCancel`, computed with the same rule as cancel, so the UI shows Cancel exactly when it would succeed.
+- Seats can still be added to an event that has started (not tested either way).
+
+## 5. API contract and error shape
+
+Every error has the same shape, produced by one `errorHandler` with one table mapping each DomainError class to a status:
 
 ```json
-{ "error": { "code": "NOT_ENOUGH_SEATS", "message": "Only 3 seats left for this event.", "details": {} } }
+{ "error": { "code": "NOT_ENOUGH_SEATS", "message": "Only 3 seats are left for this event.", "details": { "seatsAvailable": 3 } } }
 ```
 
-Use one `errorHandler` and one table mapping each DomainError to a status.
+Validation errors use `400 VALIDATION_FAILED` with `details.fields` mapping each bad field to its message; a body that is not JSON is `400 INVALID_JSON`; anything unexpected is a logged `500 INTERNAL_ERROR` with no internals.
+
+| Method and path | Who | Body or query | Success | Errors |
+|---|---|---|---|---|
+| POST /api/auth/register | public | `{ name, email, password }` | 201 `{ token, user }` | 400, 409 EMAIL_TAKEN |
+| POST /api/auth/login | public | `{ email, password }` | 200 `{ token, user }` | 400, 401 INVALID_CREDENTIALS |
+| GET /api/events | logged in | none | 200 `{ events }` (upcoming, soonest first) | 401 |
+| GET /api/events/search | logged in | query: `name`, `venue`, `category`, `from`, `to` (ISO date-times with a zone), `minPrice`, `maxPrice` (paise); all optional, combined with AND, ranges inclusive | 200 `{ events }` | 400 (also when from > to or min > max), 401 |
+| POST /api/events | admin | full event | 201 `{ event }` | 400, 401, 403, 409 EVENT_CODE_TAKEN |
+| PUT /api/events/:id | admin | full event | 200 `{ event }` | 400, 401, 403, 404 EVENT_NOT_FOUND, 409 EVENT_CODE_TAKEN |
+| DELETE /api/events/:id | admin | none | 204 | 401, 403, 404, 409 EVENT_HAS_BOOKINGS |
+| POST /api/events/:id/add-seats | admin | `{ seats }` | 200 `{ event }` | 400, 401, 403, 404 |
+| POST /api/events/:id/book | logged in | `{ tickets }` | 201 `{ booking }` | 400, 401, 404, 409 EVENT_STARTED, 409 NOT_ENOUGH_SEATS |
+| GET /api/bookings/me | logged in | none | 200 `{ bookings }`, newest first, each with `event` and `canCancel` | 401 |
+| POST /api/bookings/:id/cancel | the booking's owner | none | 200 `{ booking }` | 401, 403 FORBIDDEN, 404 BOOKING_NOT_FOUND, 409 BOOKING_ALREADY_CANCELLED, 409 EVENT_STARTED |
+| GET /api/health | public | none | 200 `{ status: "ok", database: "up" }` | 500 |
+
+A full event is `{ code, name, venue, category, startsAt, pricePaise, seatsAvailable }`. `user` is `{ id, name, email, role }`. Dates are ISO strings in UTC.
 
 ## 6. UI direction: "box office", not "SaaS dashboard"
 
