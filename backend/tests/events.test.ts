@@ -28,6 +28,7 @@ describe('POST /api/events', () => {
     expect(res.status).toBe(201);
     expect(res.body.event).toEqual({
       ...jazzNight,
+      capacity: jazzNight.seatsAvailable,
       id: expect.any(String),
       createdAt: expect.any(String),
       updatedAt: expect.any(String),

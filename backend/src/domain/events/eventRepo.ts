@@ -19,6 +19,17 @@ export const eventRepo = {
     return prisma.event.update({ where: { id }, data: { seatsAvailable: { increment: seats } } });
   },
 
+  /** Tickets held by confirmed bookings, per event id. Events with none are absent from the map. */
+  async confirmedTicketsByEvent(eventIds: string[]): Promise<Map<string, number>> {
+    if (eventIds.length === 0) return new Map();
+    const groups = await prisma.booking.groupBy({
+      by: ['eventId'],
+      where: { eventId: { in: eventIds }, status: 'CONFIRMED' },
+      _sum: { tickets: true },
+    });
+    return new Map(groups.map((g) => [g.eventId, g._sum.tickets ?? 0]));
+  },
+
   countConfirmedBookings(eventId: string) {
     return prisma.booking.count({ where: { eventId, status: 'CONFIRMED' } });
   },

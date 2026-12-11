@@ -50,6 +50,22 @@ function eventHasBookings(id: string): ConflictError {
   );
 }
 
+/**
+ * Adds capacity to each event: seats still for sale plus tickets held by
+ * confirmed bookings. It is derived rather than stored because PUT may set
+ * seatsAvailable directly, and a stored total would then drift from the
+ * bookings. One grouped query covers the whole list.
+ */
+async function withCapacity<E extends { id: string; seatsAvailable: number }>(events: E[]) {
+  const held = await eventRepo.confirmedTicketsByEvent(events.map((e) => e.id));
+  return events.map((e) => ({ ...e, capacity: e.seatsAvailable + (held.get(e.id) ?? 0) }));
+}
+
+async function oneWithCapacity<E extends { id: string; seatsAvailable: number }>(event: E) {
+  const [withIt] = await withCapacity([event]);
+  return withIt!;
+}
+
 export function createEventService({ now }: EventServiceDeps) {
   /** Events are created and rescheduled for the future only; booking a past event is impossible anyway. */
   function assertStartsInFuture(startsAt: Date): void {
@@ -63,10 +79,10 @@ export function createEventService({ now }: EventServiceDeps) {
      * Adds a new event (admin only; the route enforces that). Rules: the code
      * is unique ignoring letter case, and the event must start in the future.
      */
-    create(input: EventInput) {
+    async create(input: EventInput) {
       assertStartsInFuture(input.startsAt);
       const event = { ...input, code: normaliseCode(input.code) };
-      return withUniqueCode(event.code, () => eventRepo.create(event));
+      return oneWithCapacity(await withUniqueCode(event.code, () => eventRepo.create(event)));
     },
 
     /**
@@ -76,12 +92,14 @@ export function createEventService({ now }: EventServiceDeps) {
     async update(id: string, input: EventInput) {
       assertStartsInFuture(input.startsAt);
       const event = { ...input, code: normaliseCode(input.code) };
-      return withExistingEvent(id, () => withUniqueCode(event.code, () => eventRepo.update(id, event)));
+      return oneWithCapacity(
+        await withExistingEvent(id, () => withUniqueCode(event.code, () => eventRepo.update(id, event))),
+      );
     },
 
     /** Adds seats to an event (admin only). The schema guarantees at least 1, so this can never remove seats. */
-    addSeats(id: string, seats: number) {
-      return withExistingEvent(id, () => eventRepo.addSeats(id, seats));
+    async addSeats(id: string, seats: number) {
+      return oneWithCapacity(await withExistingEvent(id, () => eventRepo.addSeats(id, seats)));
     },
 
     /**
@@ -105,13 +123,13 @@ export function createEventService({ now }: EventServiceDeps) {
      * Upcoming events only, soonest first. An event starting exactly now has
      * started, so it is left out (it can no longer be booked either).
      */
-    listUpcoming() {
-      return eventRepo.findStartingAfter(now());
+    async listUpcoming() {
+      return withCapacity(await eventRepo.findStartingAfter(now()));
     },
 
     /** Upcoming events matching the filters. Like the list, search never shows events that have started. */
-    search(filters: EventSearchFilters) {
-      return eventRepo.findStartingAfter(now(), filters);
+    async search(filters: EventSearchFilters) {
+      return withCapacity(await eventRepo.findStartingAfter(now(), filters));
     },
   };
 }
