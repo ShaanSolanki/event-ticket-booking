@@ -1,0 +1,12 @@
+import type { Category } from '../../generated/prisma/enums.js';
+
+/** Everything an admin supplies to create or fully update an event. */
+export interface EventInput {
+  code: string;
+  name: string;
+  venue: string;
+  category: Category;
+  startsAt: Date;
+  pricePaise: number;
+  seatsAvailable: number;
+}

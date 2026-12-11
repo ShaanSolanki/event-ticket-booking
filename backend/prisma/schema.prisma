@@ -25,3 +25,28 @@ model User {
   role         Role     @default(USER)
   createdAt    DateTime @default(now())
 }
+
+enum Category {
+  CONCERT
+  CONFERENCE
+  SPORTS
+  THEATRE
+  OTHER
+}
+
+model Event {
+  id             String   @id @default(uuid())
+  code           String   @unique
+  name           String
+  venue          String
+  category       Category
+  startsAt       DateTime @db.Timestamptz(3)
+  /// Ticket price in paise (1 rupee = 100 paise), so money is never a float. CHECK >= 0 in the migration.
+  pricePaise     Int
+  /// CHECK >= 0 in the migration, so no bug can ever oversell an event.
+  seatsAvailable Int
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([startsAt])
+}
