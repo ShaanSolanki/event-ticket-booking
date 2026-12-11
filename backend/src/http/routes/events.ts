@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import type { BookingService } from '../../domain/bookings/bookingService.js';
 import { eventInputSchema, eventSearchSchema } from '../../domain/events/eventSchemas.js';
 import type { EventService } from '../../domain/events/eventService.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
@@ -10,7 +11,7 @@ import { parseInput } from '../validate.js';
  * as protected); writes are admin-only. The service is passed in, so tests can
  * build it with a fixed clock.
  */
-export function createEventsRouter(events: EventService): Router {
+export function createEventsRouter(events: EventService, bookings: BookingService): Router {
   const router = Router();
 
   router.get('/', requireAuth, async (_req, res) => {
@@ -34,6 +35,11 @@ export function createEventsRouter(events: EventService): Router {
   router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
     await events.remove(req.params.id);
     res.status(204).end();
+  });
+
+  router.post('/:id/book', requireAuth, async (req, res) => {
+    const booking = await bookings.book(req.auth!.userId, req.params.id, req.body.tickets);
+    res.status(201).json({ booking });
   });
 
   return router;

@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import { config } from './config.js';
+import { createBookingService } from './domain/bookings/bookingService.js';
 import { createEventService } from './domain/events/eventService.js';
 import { errorHandler } from './http/middleware/errorHandler.js';
 import { authRouter } from './http/routes/auth.js';
@@ -24,7 +25,7 @@ export function createApp({ now = () => new Date() }: AppDeps = {}): Express {
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
-  app.use('/api/events', createEventsRouter(createEventService({ now })));
+  app.use('/api/events', createEventsRouter(createEventService({ now }), createBookingService({ now })));
 
   app.use(errorHandler);
 
