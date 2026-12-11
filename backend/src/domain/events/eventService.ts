@@ -1,3 +1,5 @@
+import { isUniqueViolation } from '../../db/errors.js';
+import { ConflictError } from '../errors.js';
 import { eventRepo } from './eventRepo.js';
 import type { EventInput } from './eventTypes.js';
 
@@ -8,11 +10,33 @@ export interface EventServiceDeps {
 
 export type EventService = ReturnType<typeof createEventService>;
 
+/** Event codes are compared case-insensitively, so they are stored trimmed and upper-cased. */
+export function normaliseCode(code: string): string {
+  return code.trim().toUpperCase();
+}
+
+/**
+ * Runs a write and turns a unique-index violation on the code into 409.
+ * The database index is the source of truth: a "check, then insert" would let
+ * two simultaneous requests both pass the check.
+ */
+async function withUniqueCode<T>(code: string, write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new ConflictError('EVENT_CODE_TAKEN', `Another event already uses the code ${code}.`, { code });
+    }
+    throw error;
+  }
+}
+
 export function createEventService(_deps: EventServiceDeps) {
   return {
     /** Adds a new event (admin only; the route enforces that). */
     create(input: EventInput) {
-      return eventRepo.create(input);
+      const event = { ...input, code: normaliseCode(input.code) };
+      return withUniqueCode(event.code, () => eventRepo.create(event));
     },
   };
 }
