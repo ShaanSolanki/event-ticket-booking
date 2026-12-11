@@ -93,3 +93,21 @@ describe('GET /api/events/search: date range', () => {
     expect(await searchCodes({ to: '2030-01-31T23:59:59Z' })).toEqual(['JAN']);
   });
 });
+
+describe('GET /api/events/search: price range', () => {
+  beforeEach(async () => {
+    await makeEvent({ code: 'FREE', pricePaise: 0, startsAt: new Date('2030-02-01T10:00:00Z') });
+    await makeEvent({ code: 'RS-499', pricePaise: 49900, startsAt: new Date('2030-02-02T10:00:00Z') });
+    await makeEvent({ code: 'RS-1499', pricePaise: 149900, startsAt: new Date('2030-02-03T10:00:00Z') });
+    await makeEvent({ code: 'RS-4999', pricePaise: 499900, startsAt: new Date('2030-02-04T10:00:00Z') });
+  });
+
+  it('returns events priced between minPrice and maxPrice (paise), both ends included', async () => {
+    expect(await searchCodes({ minPrice: '49900', maxPrice: '149900' })).toEqual(['RS-499', 'RS-1499']);
+  });
+
+  it('accepts only one end of the range', async () => {
+    expect(await searchCodes({ maxPrice: '0' })).toEqual(['FREE']);
+    expect(await searchCodes({ minPrice: '150000' })).toEqual(['RS-4999']);
+  });
+});
