@@ -63,3 +63,13 @@ describe('GET /api/events/search: venue', () => {
     expect(await searchCodes({ venue: 'pune' })).toEqual(['PUNE-1', 'PUNE-2']);
   });
 });
+
+describe('GET /api/events/search: category', () => {
+  it('returns only events in the given category', async () => {
+    await makeEvent({ code: 'IPL', category: 'SPORTS' });
+    await makeEvent({ code: 'HAMLET', category: 'THEATRE' });
+    await makeEvent({ code: 'ISL', category: 'SPORTS', startsAt: new Date('2030-08-01T10:00:00Z') });
+
+    expect(await searchCodes({ category: 'SPORTS' })).toEqual(['IPL', 'ISL']);
+  });
+});
