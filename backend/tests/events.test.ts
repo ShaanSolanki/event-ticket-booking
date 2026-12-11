@@ -2,7 +2,7 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db/prisma.js';
-import { authHeader, makeAdmin, makeEvent } from './helpers/factories.js';
+import { authHeader, makeAdmin, makeEvent, makeUser } from './helpers/factories.js';
 
 /** Every test runs at this fixed moment, so "upcoming" and "past" never depend on the real clock. */
 const NOW = new Date('2030-01-01T10:00:00.000Z');
@@ -79,5 +79,23 @@ describe('POST /api/events with invalid input', () => {
     expect(res.body.error.code).toBe('VALIDATION_FAILED');
     expect(res.body.error.details.fields).toHaveProperty(field);
     expect(await prisma.event.count()).toBe(0);
+  });
+});
+
+describe('GET /api/events access', () => {
+  it('rejects a request without a token with 401 UNAUTHENTICATED', async () => {
+    const res = await request(app).get('/api/events');
+
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHENTICATED');
+  });
+
+  it('serves any logged-in user, not only admins', async () => {
+    const { token } = await makeUser();
+
+    const res = await request(app).get('/api/events').set(authHeader(token));
+
+    expect(res.status).toBe(200);
+    expect(res.body.events).toEqual(expect.any(Array));
   });
 });
