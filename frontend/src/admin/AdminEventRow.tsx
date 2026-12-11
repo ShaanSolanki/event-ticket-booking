@@ -52,7 +52,7 @@ export function AdminEventRow({ event, onAddSeats, onDelete, deleting }: AdminEv
       <td className={cx(CELL, 'col-span-2')}>
         <span className="block font-display text-20 font-bold uppercase leading-tight tracking-wide">{event.name}</span>
         <span className="block text-14 text-ink-2">
-          {event.venue} · <span className="figures">{event.code}</span>
+          {event.venue} · <span className="figures whitespace-nowrap">{event.code}</span>
         </span>
       </td>
       <td className={CELL}>

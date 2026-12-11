@@ -66,7 +66,7 @@ export function BookingRow({ booking, now, cancelling, onCancel }: BookingRowPro
       <td className={cx(CELL, 'col-span-2')}>
         <span className="block font-display text-20 font-bold uppercase leading-tight tracking-wide">{event.name}</span>
         <span className="block text-14 text-ink-2">
-          {event.venue} · {CATEGORY_LABEL[event.category]} · <span className="figures">{event.code}</span>
+          {event.venue} · {CATEGORY_LABEL[event.category]} · <span className="figures whitespace-nowrap">{event.code}</span>
         </span>
       </td>
       <td className={CELL}>
@@ -82,7 +82,7 @@ export function BookingRow({ booking, now, cancelling, onCancel }: BookingRowPro
       <td className={cx(CELL, 'md:text-right')}>
         <CellLabel>Paid</CellLabel>
         <span className="figures block text-14 font-semibold">{formatMoney(booking.totalPaise)}</span>
-        <span className="figures block text-12 text-ink-2">
+        <span className="figures block whitespace-nowrap text-12 text-ink-2">
           {formatMoney(booking.unitPricePaise)} × {booking.tickets}
         </span>
       </td>
