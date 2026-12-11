@@ -30,3 +30,30 @@ export function makeAdmin() {
 export function authHeader(token: string) {
   return { Authorization: `Bearer ${token}` };
 }
+
+/** An event that already exists. Defaults to a far-future concert with plenty of seats. */
+export function makeEvent(
+  overrides: Partial<{
+    code: string;
+    name: string;
+    venue: string;
+    category: 'CONCERT' | 'CONFERENCE' | 'SPORTS' | 'THEATRE' | 'OTHER';
+    startsAt: Date;
+    pricePaise: number;
+    seatsAvailable: number;
+  }> = {},
+) {
+  const n = next();
+  return prisma.event.create({
+    data: {
+      code: `EVT-${n}`,
+      name: `Test Event ${n}`,
+      venue: 'Test Venue, Mumbai',
+      category: 'CONCERT',
+      startsAt: new Date('2030-06-01T14:00:00.000Z'),
+      pricePaise: 50000,
+      seatsAvailable: 100,
+      ...overrides,
+    },
+  });
+}
