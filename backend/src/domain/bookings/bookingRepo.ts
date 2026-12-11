@@ -10,6 +10,17 @@ export type BookAttempt =
 
 /** Persistence for bookings. Services depend on this, never on Prisma directly. */
 export const bookingRepo = {
+  /** A user's bookings with a summary of each event, most recently booked first. */
+  findByUserWithEvent(userId: string) {
+    return prisma.booking.findMany({
+      where: { userId },
+      include: {
+        event: { select: { id: true, code: true, name: true, venue: true, category: true, startsAt: true } },
+      },
+      orderBy: [{ bookedAt: 'desc' }, { id: 'asc' }],
+    });
+  },
+
   /**
    * Takes the seats and records the booking in one transaction, as long as the
    * event exists, starts after `bookedAt`, and has enough seats left.

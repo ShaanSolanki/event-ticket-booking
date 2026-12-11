@@ -1,6 +1,6 @@
 import { ConflictError, NotFoundError } from '../errors.js';
 import { bookingRepo } from './bookingRepo.js';
-import { toBookingDto } from './bookingTypes.js';
+import { type MyBookingDto, toBookingDto } from './bookingTypes.js';
 
 /** What the booking service needs from the outside world. `now` is injected so time rules are testable. */
 export interface BookingServiceDeps {
@@ -36,6 +36,21 @@ export function createBookingService({ now }: BookingServiceDeps) {
         case 'not-enough-seats':
           throw notEnoughSeats(attempt.seatsAvailable);
       }
+    },
+
+    /**
+     * The caller's bookings for My Bookings. canCancel applies the same rule
+     * as cancel itself (confirmed, and the event has not started), so the
+     * frontend shows the Cancel button exactly when cancelling would succeed.
+     */
+    async listMine(userId: string): Promise<MyBookingDto[]> {
+      const rows = await bookingRepo.findByUserWithEvent(userId);
+      const moment = now();
+      return rows.map((row) => ({
+        ...toBookingDto(row),
+        canCancel: row.status === 'CONFIRMED' && row.event.startsAt > moment,
+        event: row.event,
+      }));
     },
   };
 }

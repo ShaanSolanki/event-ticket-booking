@@ -1,4 +1,4 @@
-import type { BookingStatus } from '../../generated/prisma/enums.js';
+import type { BookingStatus, Category } from '../../generated/prisma/enums.js';
 
 /** A booking row as Prisma returns it. totalPaise is a BIGINT in the database. */
 export interface BookingRow {
@@ -34,3 +34,16 @@ export function toBookingDto(row: BookingRow): BookingDto {
     cancelledAt: row.cancelledAt,
   };
 }
+
+/** The event fields shown next to a booking in My Bookings. */
+export interface BookedEventSummary {
+  id: string;
+  code: string;
+  name: string;
+  venue: string;
+  category: Category;
+  startsAt: Date;
+}
+
+/** A booking in My Bookings: the booking, its event, and whether it can still be cancelled. */
+export type MyBookingDto = BookingDto & { canCancel: boolean; event: BookedEventSummary };

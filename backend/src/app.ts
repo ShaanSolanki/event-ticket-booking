@@ -5,6 +5,7 @@ import { createBookingService } from './domain/bookings/bookingService.js';
 import { createEventService } from './domain/events/eventService.js';
 import { errorHandler } from './http/middleware/errorHandler.js';
 import { authRouter } from './http/routes/auth.js';
+import { createBookingsRouter } from './http/routes/bookings.js';
 import { createEventsRouter } from './http/routes/events.js';
 import { healthRouter } from './http/routes/health.js';
 
@@ -23,9 +24,13 @@ export function createApp({ now = () => new Date() }: AppDeps = {}): Express {
   app.use(cors({ origin: config.corsOrigin }));
   app.use(express.json());
 
+  const events = createEventService({ now });
+  const bookings = createBookingService({ now });
+
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
-  app.use('/api/events', createEventsRouter(createEventService({ now }), createBookingService({ now })));
+  app.use('/api/events', createEventsRouter(events, bookings));
+  app.use('/api/bookings', createBookingsRouter(bookings));
 
   app.use(errorHandler);
 
