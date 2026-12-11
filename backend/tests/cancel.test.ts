@@ -84,3 +84,19 @@ describe('POST /api/bookings/:id/cancel by someone other than the owner', () => 
     expect(await seatsLeft(event.id)).toBe(8);
   });
 });
+
+describe('POST /api/bookings/:id/cancel once the event has started', () => {
+  it.each([
+    ['already under way', new Date('2029-12-31T20:00:00.000Z')],
+    ['starting exactly now', NOW],
+  ])('rejects a booking for an event that is %s with 409 EVENT_STARTED and changes nothing', async (_case, startsAt) => {
+    const { owner, event, booking } = await bookedEvent({ startsAt });
+
+    const res = await cancel(booking.id, owner.token);
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('EVENT_STARTED');
+    expect(await statusOf(booking.id)).toBe('CONFIRMED');
+    expect(await seatsLeft(event.id)).toBe(8);
+  });
+});
