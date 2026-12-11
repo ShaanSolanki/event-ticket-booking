@@ -22,5 +22,10 @@ export function createEventsRouter(events: EventService): Router {
     res.json({ event });
   });
 
+  router.delete('/:id', async (req, res) => {
+    await events.remove(req.params.id);
+    res.status(204).end();
+  });
+
   return router;
 }

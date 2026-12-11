@@ -63,6 +63,16 @@ export function createEventService({ now }: EventServiceDeps) {
       }
     },
 
+    /** Removes an event (admin only). */
+    async remove(id: string): Promise<void> {
+      try {
+        await eventRepo.delete(id);
+      } catch (error) {
+        if (isRecordNotFound(error)) throw eventNotFound(id);
+        throw error;
+      }
+    },
+
     /**
      * Upcoming events only, soonest first. An event starting exactly now has
      * started, so it is left out (it can no longer be booked either).

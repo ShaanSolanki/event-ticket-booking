@@ -11,6 +11,10 @@ export const eventRepo = {
     return prisma.event.update({ where: { id }, data });
   },
 
+  delete(id: string) {
+    return prisma.event.delete({ where: { id } });
+  },
+
   /** Events that start strictly after `moment`, soonest first. */
   findStartingAfter(moment: Date) {
     return prisma.event.findMany({
