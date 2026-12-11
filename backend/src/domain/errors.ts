@@ -23,3 +23,6 @@ export class ValidationError extends DomainError {}
 
 /** The caller is not authenticated: bad credentials, or a missing, invalid or expired token. */
 export class UnauthorizedError extends DomainError {}
+
+/** The caller is authenticated but not allowed to do this, e.g. a USER on an admin route. */
+export class ForbiddenError extends DomainError {}
