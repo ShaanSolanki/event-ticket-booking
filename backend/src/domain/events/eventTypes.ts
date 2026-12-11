@@ -14,4 +14,5 @@ export interface EventInput {
 /** Optional search filters. Every filter given must match (they combine with AND). */
 export interface EventSearchFilters {
   name?: string;
+  venue?: string;
 }

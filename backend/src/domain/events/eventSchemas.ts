@@ -57,4 +57,5 @@ const optionalText = z
 /** Query-string filters for GET /api/events/search. */
 export const eventSearchSchema = z.object({
   name: optionalText,
+  venue: optionalText,
 });
