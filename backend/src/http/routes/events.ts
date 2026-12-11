@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { bookTicketsSchema } from '../../domain/bookings/bookingSchemas.js';
 import type { BookingService } from '../../domain/bookings/bookingService.js';
-import { eventInputSchema, eventSearchSchema } from '../../domain/events/eventSchemas.js';
+import { addSeatsSchema, eventInputSchema, eventSearchSchema } from '../../domain/events/eventSchemas.js';
 import type { EventService } from '../../domain/events/eventService.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
 import { callerOf, requireAuth } from '../middleware/requireAuth.js';
@@ -39,7 +39,8 @@ export function createEventsRouter(events: EventService, bookings: BookingServic
   });
 
   router.post('/:id/add-seats', async (req, res) => {
-    const event = await events.addSeats(req.params.id, req.body.seats);
+    const { seats } = parseInput(addSeatsSchema, req.body);
+    const event = await events.addSeats(req.params.id, seats);
     res.json({ event });
   });
 

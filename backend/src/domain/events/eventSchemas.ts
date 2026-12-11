@@ -94,3 +94,12 @@ export const eventSearchSchema = z
     path: ['maxPrice'],
     message: 'Maximum price must be at least the minimum price.',
   });
+
+/** Body of POST /api/events/:id/add-seats: a whole JSON number of at least 1 (never a removal). */
+export const addSeatsSchema = z.object({
+  seats: z
+    .number({ error: 'Seats must be a whole number of at least 1.' })
+    .int('Seats must be a whole number of at least 1.')
+    .min(1, 'Seats must be a whole number of at least 1.')
+    .max(MAX_SEATS, `Seats must be at most ${MAX_SEATS.toLocaleString('en-IN')} at a time.`),
+});
