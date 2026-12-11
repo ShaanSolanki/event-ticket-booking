@@ -54,6 +54,15 @@ function optionalDateTime(label: string) {
     .optional();
 }
 
+/** An optional whole number of paise. Query strings are text, so digits are converted here. */
+function optionalPaise(label: string) {
+  return z
+    .string({ error: `${label} must be a single value.` })
+    .regex(/^\d{1,9}$/, `${label} must be a whole number of paise.`)
+    .transform(Number)
+    .optional();
+}
+
 /** Optional text filter from the query string: blank means "no filter". */
 const optionalText = z
   .string({ error: 'Must be a single text value.' })
@@ -69,4 +78,6 @@ export const eventSearchSchema = z.object({
   category: z.enum(CATEGORIES, { error: `Category must be one of ${CATEGORIES.join(', ')}.` }).optional(),
   from: optionalDateTime('From'),
   to: optionalDateTime('To'),
+  minPrice: optionalPaise('Minimum price'),
+  maxPrice: optionalPaise('Maximum price'),
 });

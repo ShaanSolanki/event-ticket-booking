@@ -20,4 +20,8 @@ export interface EventSearchFilters {
   from?: Date;
   /** Latest start time, inclusive. */
   to?: Date;
+  /** Lowest ticket price in paise, inclusive. */
+  minPrice?: number;
+  /** Highest ticket price in paise, inclusive. */
+  maxPrice?: number;
 }

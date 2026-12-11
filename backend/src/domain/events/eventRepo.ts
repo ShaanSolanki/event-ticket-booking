@@ -38,6 +38,7 @@ export const eventRepo = {
         name: filters.name ? { contains: filters.name, mode: 'insensitive' } : undefined,
         venue: filters.venue ? { contains: filters.venue, mode: 'insensitive' } : undefined,
         category: filters.category,
+        pricePaise: { gte: filters.minPrice, lte: filters.maxPrice },
       },
       orderBy: [{ startsAt: 'asc' }, { code: 'asc' }],
     });
