@@ -6,3 +6,8 @@ import { config } from '../config.js';
 export const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: config.databaseUrl }),
 });
+
+/** Runs a trivial query; rejects if Postgres cannot be reached. */
+export async function pingDatabase(): Promise<void> {
+  await prisma.$queryRaw`SELECT 1`;
+}
