@@ -38,6 +38,17 @@ export function createBookingService({ now }: BookingServiceDeps) {
       }
     },
 
+    /** Cancels a booking and puts its tickets back on sale. */
+    async cancel(_userId: string, bookingId: string) {
+      const attempt = await bookingRepo.cancel({ bookingId, cancelledAt: now() });
+      switch (attempt.outcome) {
+        case 'cancelled':
+          return toBookingDto(attempt.booking);
+        case 'booking-not-found':
+          throw new NotFoundError('BOOKING_NOT_FOUND', 'This booking does not exist.', { id: bookingId });
+      }
+    },
+
     /**
      * The caller's bookings for My Bookings. canCancel applies the same rule
      * as cancel itself (confirmed, and the event has not started), so the

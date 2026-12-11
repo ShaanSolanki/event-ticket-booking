@@ -10,5 +10,10 @@ export function createBookingsRouter(bookings: BookingService): Router {
     res.json({ bookings: await bookings.listMine(callerOf(req).userId) });
   });
 
+  router.post('/:id/cancel', requireAuth, async (req, res) => {
+    const booking = await bookings.cancel(callerOf(req).userId, req.params.id);
+    res.json({ booking });
+  });
+
   return router;
 }
