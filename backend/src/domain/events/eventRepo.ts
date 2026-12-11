@@ -34,7 +34,7 @@ export const eventRepo = {
   search(moment: Date, filters: EventSearchFilters) {
     return prisma.event.findMany({
       where: {
-        startsAt: { gt: moment },
+        startsAt: { gt: moment, gte: filters.from, lte: filters.to },
         name: filters.name ? { contains: filters.name, mode: 'insensitive' } : undefined,
         venue: filters.venue ? { contains: filters.venue, mode: 'insensitive' } : undefined,
         category: filters.category,

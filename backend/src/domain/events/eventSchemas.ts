@@ -46,6 +46,14 @@ export const eventInputSchema = z.object({
   seatsAvailable: wholeNumber('Seats', MAX_SEATS),
 });
 
+/** An optional ISO date-time with a time zone, as a Date. */
+function optionalDateTime(label: string) {
+  return z.iso
+    .datetime({ offset: true, error: `${label} must be an ISO date-time with a time zone.` })
+    .transform((value) => new Date(value))
+    .optional();
+}
+
 /** Optional text filter from the query string: blank means "no filter". */
 const optionalText = z
   .string({ error: 'Must be a single text value.' })
@@ -59,4 +67,6 @@ export const eventSearchSchema = z.object({
   name: optionalText,
   venue: optionalText,
   category: z.enum(CATEGORIES, { error: `Category must be one of ${CATEGORIES.join(', ')}.` }).optional(),
+  from: optionalDateTime('From'),
+  to: optionalDateTime('To'),
 });

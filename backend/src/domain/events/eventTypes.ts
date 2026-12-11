@@ -16,4 +16,8 @@ export interface EventSearchFilters {
   name?: string;
   venue?: string;
   category?: Category;
+  /** Earliest start time, inclusive. */
+  from?: Date;
+  /** Latest start time, inclusive. */
+  to?: Date;
 }
