@@ -59,21 +59,27 @@ export function createEventService({ now }: EventServiceDeps) {
   }
 
   return {
-    /** Adds a new event (admin only; the route enforces that). */
+    /**
+     * Adds a new event (admin only; the route enforces that). Rules: the code
+     * is unique ignoring letter case, and the event must start in the future.
+     */
     create(input: EventInput) {
       assertStartsInFuture(input.startsAt);
       const event = { ...input, code: normaliseCode(input.code) };
       return withUniqueCode(event.code, () => eventRepo.create(event));
     },
 
-    /** Replaces an event's details (admin only). The new start time must also be in the future. */
+    /**
+     * Replaces an event's details (admin only). Same rules as create: a unique
+     * code (keeping its own code is fine) and a start time in the future.
+     */
     async update(id: string, input: EventInput) {
       assertStartsInFuture(input.startsAt);
       const event = { ...input, code: normaliseCode(input.code) };
       return withExistingEvent(id, () => withUniqueCode(event.code, () => eventRepo.update(id, event)));
     },
 
-    /** Adds seats to an event (admin only). */
+    /** Adds seats to an event (admin only). The schema guarantees at least 1, so this can never remove seats. */
     addSeats(id: string, seats: number) {
       return withExistingEvent(id, () => eventRepo.addSeats(id, seats));
     },

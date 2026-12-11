@@ -27,6 +27,9 @@ export class UnauthorizedError extends DomainError {}
 /** The caller is authenticated but not allowed to do this, e.g. a USER on an admin route. */
 export class ForbiddenError extends DomainError {}
 
+/** The thing the request refers to does not exist (or is not visible to the caller). */
+export class NotFoundError extends DomainError {}
+
 /** The single "you are not logged in" error, shared by every auth check so the message never drifts. */
 export function notAuthenticated(): UnauthorizedError {
   return new UnauthorizedError('UNAUTHENTICATED', 'Please log in to continue.');
@@ -36,6 +39,3 @@ export function notAuthenticated(): UnauthorizedError {
 export function invalidField(field: string, message: string): ValidationError {
   return new ValidationError('VALIDATION_FAILED', 'Some fields are invalid.', { fields: { [field]: message } });
 }
-
-/** The thing the request refers to does not exist (or is not visible to the caller). */
-export class NotFoundError extends DomainError {}

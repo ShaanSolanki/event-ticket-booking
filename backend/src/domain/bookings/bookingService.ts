@@ -10,6 +10,7 @@ export interface BookingServiceDeps {
 
 export type BookingService = ReturnType<typeof createBookingService>;
 
+/** 409 that tells the user how many seats are actually left, so the UI can offer that many. */
 function notEnoughSeats(seatsAvailable: number): ConflictError {
   const message =
     seatsAvailable === 0
