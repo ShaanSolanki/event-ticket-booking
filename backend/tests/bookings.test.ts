@@ -50,3 +50,25 @@ describe('POST /api/events/:id/book', () => {
     expect(await seatsLeft(event.id)).toBe(10);
   });
 });
+
+describe('POST /api/events/:id/book with an invalid ticket count', () => {
+  it.each([
+    ['zero', { tickets: 0 }],
+    ['a negative number', { tickets: -1 }],
+    ['a fraction', { tickets: 1.5 }],
+    ['a string', { tickets: '2' }],
+    ['null', { tickets: null }],
+    ['a missing value', {}],
+  ])('rejects %s with 400 VALIDATION_FAILED and leaves the seats unchanged', async (_case, body) => {
+    const { token } = await makeUser();
+    const event = await makeEvent({ seatsAvailable: 10 });
+
+    const res = await book(event.id, token, body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    expect(res.body.error.details.fields).toHaveProperty('tickets');
+    expect(await seatsLeft(event.id)).toBe(10);
+    expect(await prisma.booking.count()).toBe(0);
+  });
+});
