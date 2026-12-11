@@ -57,3 +57,24 @@ export function makeEvent(
     },
   });
 }
+
+/** A booking that already exists, priced from the event like a real one. Seats are not adjusted. */
+export function makeBooking(
+  user: { id: string },
+  event: { id: string; pricePaise: number },
+  overrides: Partial<{ tickets: number; status: 'CONFIRMED' | 'CANCELLED'; bookedAt: Date }> = {},
+) {
+  const tickets = overrides.tickets ?? 2;
+  return prisma.booking.create({
+    data: {
+      userId: user.id,
+      eventId: event.id,
+      tickets,
+      unitPricePaise: event.pricePaise,
+      totalPaise: BigInt(event.pricePaise) * BigInt(tickets),
+      status: overrides.status ?? 'CONFIRMED',
+      bookedAt: overrides.bookedAt ?? new Date('2029-12-01T10:00:00.000Z'),
+      cancelledAt: overrides.status === 'CANCELLED' ? new Date('2029-12-02T10:00:00.000Z') : null,
+    },
+  });
+}

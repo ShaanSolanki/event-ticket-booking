@@ -2,7 +2,7 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { prisma } from '../src/db/prisma.js';
-import { authHeader, makeAdmin, makeEvent, makeUser } from './helpers/factories.js';
+import { authHeader, makeAdmin, makeBooking, makeEvent, makeUser } from './helpers/factories.js';
 
 /** Every test runs at this fixed moment, so "upcoming" and "past" never depend on the real clock. */
 const NOW = new Date('2030-01-01T10:00:00.000Z');
@@ -221,5 +221,32 @@ describe('admin-only event routes', () => {
 
     expect(res.status).toBe(401);
     expect(await prisma.event.findMany()).toEqual([event]);
+  });
+});
+
+describe('DELETE /api/events/:id when people have booked it', () => {
+  it('refuses with 409 EVENT_HAS_BOOKINGS while any booking is confirmed', async () => {
+    const event = await makeEvent();
+    const { user } = await makeUser();
+    await makeBooking(user, event, { status: 'CONFIRMED' });
+
+    const res = await request(app).delete(`/api/events/${event.id}`).set(authHeader(adminToken));
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('EVENT_HAS_BOOKINGS');
+    expect(await prisma.event.findUnique({ where: { id: event.id } })).not.toBeNull();
+    expect(await prisma.booking.count()).toBe(1);
+  });
+
+  it('deletes the event, and its cancelled bookings, when no booking is confirmed', async () => {
+    const event = await makeEvent();
+    const { user } = await makeUser();
+    await makeBooking(user, event, { status: 'CANCELLED' });
+
+    const res = await request(app).delete(`/api/events/${event.id}`).set(authHeader(adminToken));
+
+    expect(res.status).toBe(204);
+    expect(await prisma.event.findUnique({ where: { id: event.id } })).toBeNull();
+    expect(await prisma.booking.count()).toBe(0);
   });
 });
