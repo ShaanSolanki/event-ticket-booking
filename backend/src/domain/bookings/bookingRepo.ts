@@ -13,6 +13,14 @@ export const bookingRepo = {
   /**
    * Takes the seats and records the booking in one transaction, as long as the
    * event exists, starts after `bookedAt`, and has enough seats left.
+   *
+   * Race safety: the seats are taken by ONE conditional UPDATE, not by reading
+   * the count and writing a new value. Postgres locks the row for the UPDATE;
+   * a second request waits, then re-checks `seatsAvailable >= tickets` against
+   * the row as the first request left it. So the check and the decrement can
+   * never be split by another booking, and seats can never be oversold.
+   * The same statement returns the price, so the price snapshot comes from
+   * exactly the row version whose seats were taken.
    */
   book({
     userId,
@@ -26,23 +34,30 @@ export const bookingRepo = {
     bookedAt: Date;
   }): Promise<BookAttempt> {
     return prisma.$transaction(async (tx): Promise<BookAttempt> => {
-      const event = await tx.event.findUnique({ where: { id: eventId } });
-      if (!event) return { outcome: 'event-not-found' };
-      if (event.startsAt <= bookedAt) return { outcome: 'event-started' };
-      if (event.seatsAvailable < tickets) {
+      const taken = await tx.$queryRaw<{ pricePaise: number }[]>`
+        UPDATE "Event"
+        SET "seatsAvailable" = "seatsAvailable" - ${tickets}, "updatedAt" = NOW()
+        WHERE "id" = ${eventId}
+          AND "startsAt" > ${bookedAt}
+          AND "seatsAvailable" >= ${tickets}
+        RETURNING "pricePaise"`;
+
+      const row = taken[0];
+      if (!row) {
+        // Nothing was taken. Work out why, so the caller gets a precise error.
+        const event = await tx.event.findUnique({ where: { id: eventId } });
+        if (!event) return { outcome: 'event-not-found' };
+        if (event.startsAt <= bookedAt) return { outcome: 'event-started' };
         return { outcome: 'not-enough-seats', seatsAvailable: event.seatsAvailable };
       }
-      await tx.event.update({
-        where: { id: eventId },
-        data: { seatsAvailable: event.seatsAvailable - tickets },
-      });
+
       const booking = await tx.booking.create({
         data: {
           userId,
           eventId,
           tickets,
-          unitPricePaise: event.pricePaise,
-          totalPaise: BigInt(event.pricePaise) * BigInt(tickets),
+          unitPricePaise: row.pricePaise,
+          totalPaise: BigInt(row.pricePaise) * BigInt(tickets),
           bookedAt,
         },
       });
