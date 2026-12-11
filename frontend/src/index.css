@@ -1,1 +1,135 @@
 @import "tailwindcss";
+@import "@fontsource-variable/big-shoulders-display";
+@import "@fontsource-variable/public-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+/*
+ * Design tokens for the "box office" direction (PLAN.md section 6).
+ *
+ * Tailwind's default palette, radii, shadows and font sizes are reset on
+ * purpose: only the tokens below exist, so off-brand utilities (a purple
+ * gradient, rounded-2xl, shadow-lg, text-3xl) simply do not compile into
+ * anything. Spacing keeps Tailwind's 4px step; the layout uses even steps
+ * (2, 4, 6 ...) to stay on the 8px grid.
+ */
+@theme {
+  --color-*: initial;
+  --color-paper: #f4f0e6; /* page background, warm like ticket stock */
+  --color-card: #fbf9f3; /* ticket surface */
+  --color-ink: #16171b; /* text and primary buttons; ~15:1 on paper */
+  --color-ink-2: #5a5852; /* secondary text; ~6.5:1 on paper */
+  --color-rule: #d9d3c4; /* hairlines and perforations */
+  --color-signal: #c2410c; /* the only loud colour: one use per screen, plus the focus ring */
+  --color-go: #2f6b4f; /* confirmed status, seats-available meter */
+  --color-cat-concert: #e9d8c4;
+  --color-cat-conference: #d6dee6;
+  --color-cat-sports: #d9e4d2;
+  --color-cat-theatre: #e6d3d8;
+  --color-cat-other: #e4e1da;
+
+  --font-*: initial;
+  --font-display: "Big Shoulders Display Variable", "Arial Narrow", sans-serif;
+  --font-sans: "Public Sans Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  /* The whole type scale: 12 / 14 / 16 / 20 / 28 / 44 / 64. Nothing else. */
+  --text-*: initial;
+  --text-12: 0.75rem;
+  --text-12--line-height: 1rem;
+  --text-14: 0.875rem;
+  --text-14--line-height: 1.25rem;
+  --text-16: 1rem;
+  --text-16--line-height: 1.5rem;
+  --text-20: 1.25rem;
+  --text-20--line-height: 1.75rem;
+  --text-28: 1.75rem;
+  --text-28--line-height: 2rem;
+  --text-44: 2.75rem;
+  --text-44--line-height: 2.75rem;
+  --text-64: 4rem;
+  --text-64--line-height: 3.75rem;
+
+  /* Printed tickets have small, square-ish corners: 4px, never pills (except true circles). */
+  --radius-*: initial;
+  --radius-ticket: 4px;
+  --radius-full: 9999px;
+
+  /* One shadow: a short offset, like a ticket lifted off the counter. */
+  --shadow-*: initial;
+  --shadow-lift: 0 1px 0 rgb(22 23 27 / 0.06), 0 6px 14px -10px rgb(22 23 27 / 0.45);
+
+  --ease-out-quick: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-sheet-in: sheet-in 180ms var(--ease-out-quick);
+  --animate-fade-in: fade-in 150ms var(--ease-out-quick);
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes sheet-in {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 100%;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    font-size: var(--text-16);
+    line-height: 1.5;
+  }
+
+  /* One visible focus style everywhere, in signal, for keyboard users only. */
+  :focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+/* Numbers that should line up in columns: prices, seats, dates, codes. */
+@utility figures {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "zero" 0;
+}
+
+/* Respect people who ask for less motion: no slides, no shimmer, no lift. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
