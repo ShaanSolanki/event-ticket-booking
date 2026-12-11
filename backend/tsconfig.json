@@ -12,5 +12,5 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["src", "tests", "prisma.config.ts", "vitest.config.ts"]
+  "include": ["src", "tests", "prisma/seed.ts", "prisma.config.ts", "vitest.config.ts"]
 }
