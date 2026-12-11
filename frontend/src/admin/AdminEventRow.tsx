@@ -50,8 +50,8 @@ export function AdminEventRow({ event, onAddSeats, onDelete, deleting }: AdminEv
   return (
     <tr className="grid grid-cols-2 gap-x-4 gap-y-3 border-b border-rule py-4 md:table-row md:py-0">
       <td className={cx(CELL, 'col-span-2')}>
-        <span className="font-display text-20 font-bold uppercase leading-tight tracking-wide">{event.name}</span>
-        <span className="text-14 text-ink-2">
+        <span className="block font-display text-20 font-bold uppercase leading-tight tracking-wide">{event.name}</span>
+        <span className="block text-14 text-ink-2">
           {event.venue} · <span className="figures">{event.code}</span>
         </span>
       </td>
@@ -63,7 +63,7 @@ export function AdminEventRow({ event, onAddSeats, onDelete, deleting }: AdminEv
       <td className={cx(CELL, 'md:text-right')}>
         <span className="figures text-14">{formatMoney(event.pricePaise)}</span>
       </td>
-      <td className={cx(CELL, 'col-span-2 md:w-48')}>
+      <td className={cx(CELL, 'col-span-2 md:w-60')}>
         <SeatMeter seatsAvailable={event.seatsAvailable} capacity={event.capacity} />
       </td>
       <td className={cx(CELL, 'col-span-2 md:text-right')}>

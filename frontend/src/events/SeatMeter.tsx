@@ -14,8 +14,8 @@ export function SeatMeter({ seatsAvailable, capacity }: { seatsAvailable: number
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-baseline justify-between gap-2">
-        <span className={cx('figures text-14', soldOut ? 'text-ink-2' : almostGone ? 'font-semibold text-signal' : 'text-ink')}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-2">
+        <span className={cx('figures whitespace-nowrap text-14', soldOut ? 'text-ink-2' : almostGone ? 'font-semibold text-signal' : 'text-ink')}>
           {seatsAvailable.toLocaleString('en-IN')} / {capacity.toLocaleString('en-IN')} left
         </span>
         {almostGone && <span className="text-12 font-semibold uppercase tracking-wider text-signal">Almost gone</span>}
