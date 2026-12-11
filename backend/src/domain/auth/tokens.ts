@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { config } from '../../config.js';
 import type { Role } from '../../generated/prisma/enums.js';
-import { UnauthorizedError } from '../errors.js';
+import { notAuthenticated } from '../errors.js';
 
 /** What a signed access token proves about its bearer. */
 export interface TokenClaims {
@@ -35,5 +35,5 @@ export function verifyToken(token: string): TokenClaims {
   } catch {
     // Fall through: bad signature, expired, or malformed.
   }
-  throw new UnauthorizedError('UNAUTHENTICATED', 'Please log in to continue.');
+  throw notAuthenticated();
 }

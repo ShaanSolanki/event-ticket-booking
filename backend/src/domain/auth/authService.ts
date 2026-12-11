@@ -29,8 +29,12 @@ export interface LoginInput {
   password: string;
 }
 
-function toPublicUser(user: PublicUser): PublicUser {
-  return { id: user.id, name: user.name, email: user.email, role: user.role };
+/** Builds the response for a successful register or login: a new token plus the safe user fields. */
+function authResultFor(user: PublicUser): AuthResult {
+  return {
+    token: signToken({ userId: user.id, role: user.role }),
+    user: { id: user.id, name: user.name, email: user.email, role: user.role },
+  };
 }
 
 /** Emails are compared case-insensitively, so they are stored trimmed and lower-cased. */
@@ -53,7 +57,7 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
       email: normaliseEmail(input.email),
       passwordHash: await hashPassword(input.password),
     });
-    return { token: signToken({ userId: user.id, role: user.role }), user: toPublicUser(user) };
+    return authResultFor(user);
   } catch (error) {
     if (isUniqueViolation(error)) {
       throw new ConflictError('EMAIL_TAKEN', 'An account with this email already exists.');
@@ -74,5 +78,5 @@ export async function login(input: LoginInput): Promise<AuthResult> {
   if (!user || !passwordMatches) {
     throw new UnauthorizedError('INVALID_CREDENTIALS', 'Email or password is incorrect.');
   }
-  return { token: signToken({ userId: user.id, role: user.role }), user: toPublicUser(user) };
+  return authResultFor(user);
 }

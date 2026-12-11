@@ -26,3 +26,8 @@ export class UnauthorizedError extends DomainError {}
 
 /** The caller is authenticated but not allowed to do this, e.g. a USER on an admin route. */
 export class ForbiddenError extends DomainError {}
+
+/** The single "you are not logged in" error, shared by every auth check so the message never drifts. */
+export function notAuthenticated(): UnauthorizedError {
+  return new UnauthorizedError('UNAUTHENTICATED', 'Please log in to continue.');
+}

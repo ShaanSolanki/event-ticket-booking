@@ -1,6 +1,6 @@
 import type { RequestHandler } from 'express';
 import { type TokenClaims, verifyToken } from '../../domain/auth/tokens.js';
-import { UnauthorizedError } from '../../domain/errors.js';
+import { notAuthenticated } from '../../domain/errors.js';
 
 declare global {
   namespace Express {
@@ -15,7 +15,7 @@ declare global {
 export const requireAuth: RequestHandler = (req, _res, next) => {
   const [scheme, token] = req.headers.authorization?.split(' ') ?? [];
   if (scheme !== 'Bearer' || !token) {
-    throw new UnauthorizedError('UNAUTHENTICATED', 'Please log in to continue.');
+    throw notAuthenticated();
   }
   req.auth = verifyToken(token);
   next();
