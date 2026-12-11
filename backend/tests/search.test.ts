@@ -35,3 +35,21 @@ describe('GET /api/events/search', () => {
     expect(await searchCodes({ name: 'jaZZ' })).toEqual(['LAKE-JAZZ', 'BRUNCH']);
   });
 });
+
+describe('GET /api/events/search: upcoming only', () => {
+  it('never returns an event that has already started, even when it matches', async () => {
+    await makeEvent({ code: 'JAZZ-PAST', name: 'Jazz Classics', startsAt: new Date('2029-12-20T14:00:00Z') });
+    await makeEvent({ code: 'JAZZ-NOW', name: 'Jazz Live', startsAt: NOW });
+    await makeEvent({ code: 'JAZZ-NEXT', name: 'Jazz Next Week', startsAt: new Date('2030-01-08T14:00:00Z') });
+
+    expect(await searchCodes({ name: 'jazz' })).toEqual(['JAZZ-NEXT']);
+  });
+
+  it('returns every upcoming event when no filter is given', async () => {
+    await makeEvent({ code: 'PAST', startsAt: new Date('2029-12-20T14:00:00Z') });
+    await makeEvent({ code: 'B-LATER', startsAt: new Date('2030-05-01T14:00:00Z') });
+    await makeEvent({ code: 'A-SOONER', startsAt: new Date('2030-02-01T14:00:00Z') });
+
+    expect(await searchCodes({})).toEqual(['A-SOONER', 'B-LATER']);
+  });
+});
