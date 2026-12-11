@@ -114,3 +114,46 @@ describe('GET /api/events', () => {
     expect(res.body.events.map((e: { code: string }) => e.code)).toEqual(['SOON', 'LATER']);
   });
 });
+
+describe('PUT /api/events/:id', () => {
+  it('lets an admin replace the event details, keeping its own code', async () => {
+    const event = await makeEvent({ code: 'JAZZ-PUNE-01' });
+    const changes = {
+      ...jazzNight,
+      name: 'Jazz by the Lake (moved indoors)',
+      venue: 'Ganesh Kala Krida Hall, Pune',
+      pricePaise: 99900,
+      seatsAvailable: 250,
+    };
+
+    const res = await request(app).put(`/api/events/${event.id}`).set(authHeader(adminToken)).send(changes);
+
+    expect(res.status).toBe(200);
+    expect(res.body.event).toMatchObject({ ...changes, id: event.id });
+    const stored = await prisma.event.findUniqueOrThrow({ where: { id: event.id } });
+    expect(stored.venue).toBe('Ganesh Kala Krida Hall, Pune');
+    expect(stored.seatsAvailable).toBe(250);
+  });
+
+  it('answers 404 EVENT_NOT_FOUND for an id that does not exist', async () => {
+    const res = await request(app)
+      .put('/api/events/00000000-0000-0000-0000-000000000000')
+      .set(authHeader(adminToken))
+      .send(jazzNight);
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('EVENT_NOT_FOUND');
+  });
+
+  it('validates the new details the same way as create', async () => {
+    const event = await makeEvent();
+
+    const res = await request(app)
+      .put(`/api/events/${event.id}`)
+      .set(authHeader(adminToken))
+      .send({ ...jazzNight, seatsAvailable: -5 });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.details.fields).toHaveProperty('seatsAvailable');
+  });
+});
