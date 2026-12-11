@@ -9,15 +9,30 @@ export type BookAttempt =
   | { outcome: 'not-enough-seats'; seatsAvailable: number };
 
 /** Outcome of trying to cancel: the cancelled booking, or the reason nothing changed. */
-export type CancelAttempt = { outcome: 'cancelled'; booking: BookingRow } | { outcome: 'booking-not-found' };
+export type CancelAttempt =
+  | { outcome: 'cancelled'; booking: BookingRow }
+  | { outcome: 'booking-not-found' }
+  | { outcome: 'not-owner' };
 
 /** Persistence for bookings. Services depend on this, never on Prisma directly. */
 export const bookingRepo = {
-  /** Marks the booking cancelled and returns its tickets to the event, in one transaction. */
-  cancel({ bookingId, cancelledAt }: { bookingId: string; cancelledAt: Date }): Promise<CancelAttempt> {
+  /**
+   * Marks the booking cancelled and returns its tickets to the event, in one
+   * transaction, provided `requestedBy` is the user who made the booking.
+   */
+  cancel({
+    bookingId,
+    requestedBy,
+    cancelledAt,
+  }: {
+    bookingId: string;
+    requestedBy: string;
+    cancelledAt: Date;
+  }): Promise<CancelAttempt> {
     return prisma.$transaction(async (tx): Promise<CancelAttempt> => {
       const existing = await tx.booking.findUnique({ where: { id: bookingId } });
       if (!existing) return { outcome: 'booking-not-found' };
+      if (existing.userId !== requestedBy) return { outcome: 'not-owner' };
 
       const booking = await tx.booking.update({
         where: { id: bookingId },

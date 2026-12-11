@@ -1,4 +1,4 @@
-import { ConflictError, NotFoundError } from '../errors.js';
+import { ConflictError, ForbiddenError, NotFoundError } from '../errors.js';
 import { bookingRepo } from './bookingRepo.js';
 import { type MyBookingDto, toBookingDto } from './bookingTypes.js';
 
@@ -38,14 +38,20 @@ export function createBookingService({ now }: BookingServiceDeps) {
       }
     },
 
-    /** Cancels a booking and puts its tickets back on sale. */
-    async cancel(_userId: string, bookingId: string) {
-      const attempt = await bookingRepo.cancel({ bookingId, cancelledAt: now() });
+    /**
+     * Cancels a booking and puts its tickets back on sale. Business rule: only
+     * the user who made the booking may cancel it; admins included, nobody
+     * else can.
+     */
+    async cancel(userId: string, bookingId: string) {
+      const attempt = await bookingRepo.cancel({ bookingId, requestedBy: userId, cancelledAt: now() });
       switch (attempt.outcome) {
         case 'cancelled':
           return toBookingDto(attempt.booking);
         case 'booking-not-found':
           throw new NotFoundError('BOOKING_NOT_FOUND', 'This booking does not exist.', { id: bookingId });
+        case 'not-owner':
+          throw new ForbiddenError('FORBIDDEN', 'Only the person who made this booking can cancel it.');
       }
     },
 
