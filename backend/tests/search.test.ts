@@ -111,3 +111,36 @@ describe('GET /api/events/search: price range', () => {
     expect(await searchCodes({ minPrice: '150000' })).toEqual(['RS-4999']);
   });
 });
+
+describe('GET /api/events/search: combined filters', () => {
+  beforeEach(async () => {
+    await makeEvent({ code: 'PUNE-JAZZ-FEB', name: 'Jazz Night', venue: 'Pune Club', category: 'CONCERT', pricePaise: 99900, startsAt: new Date('2030-02-10T14:00:00Z') });
+    await makeEvent({ code: 'PUNE-JAZZ-PRICEY', name: 'Jazz Gala', venue: 'Pune Club', category: 'CONCERT', pricePaise: 999900, startsAt: new Date('2030-02-11T14:00:00Z') });
+    await makeEvent({ code: 'MUMBAI-JAZZ-FEB', name: 'Jazz Night', venue: 'Mumbai Hall', category: 'CONCERT', pricePaise: 99900, startsAt: new Date('2030-02-12T14:00:00Z') });
+    await makeEvent({ code: 'PUNE-JAZZ-TALK', name: 'Jazz History Talk', venue: 'Pune Club', category: 'CONFERENCE', pricePaise: 0, startsAt: new Date('2030-02-13T14:00:00Z') });
+    await makeEvent({ code: 'PUNE-JAZZ-APR', name: 'Jazz Night', venue: 'Pune Club', category: 'CONCERT', pricePaise: 99900, startsAt: new Date('2030-04-10T14:00:00Z') });
+  });
+
+  it('requires every given filter to match', async () => {
+    const codes = await searchCodes({
+      name: 'jazz',
+      venue: 'pune',
+      category: 'CONCERT',
+      from: '2030-02-01T00:00:00Z',
+      to: '2030-02-28T23:59:59Z',
+      maxPrice: '200000',
+    });
+
+    expect(codes).toEqual(['PUNE-JAZZ-FEB']);
+  });
+
+  it('returns 200 with an empty list when nothing matches', async () => {
+    const res = await request(app)
+      .get('/api/events/search')
+      .query({ name: 'opera', venue: 'pune' })
+      .set(authHeader(token));
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ events: [] });
+  });
+});
