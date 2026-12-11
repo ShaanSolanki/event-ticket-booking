@@ -1,5 +1,5 @@
-import { isUniqueViolation } from '../../db/errors.js';
-import { ConflictError, invalidField } from '../errors.js';
+import { isRecordNotFound, isUniqueViolation } from '../../db/errors.js';
+import { ConflictError, invalidField, NotFoundError } from '../errors.js';
 import { eventRepo } from './eventRepo.js';
 import type { EventInput } from './eventTypes.js';
 
@@ -31,6 +31,10 @@ async function withUniqueCode<T>(code: string, write: () => Promise<T>): Promise
   }
 }
 
+function eventNotFound(id: string): NotFoundError {
+  return new NotFoundError('EVENT_NOT_FOUND', 'This event does not exist.', { id });
+}
+
 export function createEventService({ now }: EventServiceDeps) {
   /** Events are created and rescheduled for the future only; booking a past event is impossible anyway. */
   function assertStartsInFuture(startsAt: Date): void {
@@ -45,6 +49,18 @@ export function createEventService({ now }: EventServiceDeps) {
       assertStartsInFuture(input.startsAt);
       const event = { ...input, code: normaliseCode(input.code) };
       return withUniqueCode(event.code, () => eventRepo.create(event));
+    },
+
+    /** Replaces an event's details (admin only). The new start time must also be in the future. */
+    async update(id: string, input: EventInput) {
+      assertStartsInFuture(input.startsAt);
+      const event = { ...input, code: normaliseCode(input.code) };
+      try {
+        return await withUniqueCode(event.code, () => eventRepo.update(id, event));
+      } catch (error) {
+        if (isRecordNotFound(error)) throw eventNotFound(id);
+        throw error;
+      }
     },
 
     /**

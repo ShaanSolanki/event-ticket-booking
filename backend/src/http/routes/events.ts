@@ -17,5 +17,10 @@ export function createEventsRouter(events: EventService): Router {
     res.status(201).json({ event });
   });
 
+  router.put('/:id', async (req, res) => {
+    const event = await events.update(req.params.id, parseInput(eventInputSchema, req.body));
+    res.json({ event });
+  });
+
   return router;
 }

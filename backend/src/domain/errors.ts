@@ -36,3 +36,6 @@ export function notAuthenticated(): UnauthorizedError {
 export function invalidField(field: string, message: string): ValidationError {
   return new ValidationError('VALIDATION_FAILED', 'Some fields are invalid.', { fields: { [field]: message } });
 }
+
+/** The thing the request refers to does not exist (or is not visible to the caller). */
+export class NotFoundError extends DomainError {}

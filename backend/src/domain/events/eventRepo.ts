@@ -7,6 +7,10 @@ export const eventRepo = {
     return prisma.event.create({ data });
   },
 
+  update(id: string, data: EventInput) {
+    return prisma.event.update({ where: { id }, data });
+  },
+
   /** Events that start strictly after `moment`, soonest first. */
   findStartingAfter(moment: Date) {
     return prisma.event.findMany({
