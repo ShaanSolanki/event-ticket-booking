@@ -1,0 +1,38 @@
+# Two Postgres 16 databases for local work:
+#   db       - development data, kept in a named volume
+#   db-test  - used only by the test suite; kept in RAM (tmpfs) because tests wipe it constantly
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kata
+      POSTGRES_PASSWORD: kata
+      POSTGRES_DB: kata_dev
+    ports:
+      - "5442:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kata -d kata_dev"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  db-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kata
+      POSTGRES_PASSWORD: kata
+      POSTGRES_DB: kata_test
+    ports:
+      - "5443:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kata -d kata_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  db-data:

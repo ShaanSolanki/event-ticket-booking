@@ -1,0 +1,13 @@
+// Prisma schema for the event ticket booking API.
+// Models are added test-first, one business rule at a time (see PLAN.md section 8).
+
+generator client {
+  provider             = "prisma-client"
+  output               = "../src/generated/prisma"
+  moduleFormat         = "esm"
+  importFileExtension  = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

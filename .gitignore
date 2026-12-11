@@ -1,0 +1,27 @@
+# personal reference notes (not part of the submission)
+PROMPTS.md
+
+# Incubyte's own documents
+assessment.pdf
+job-description.pdf
+
+# dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+
+# env
+.env
+.env.*
+!.env.example
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# generated Prisma client (rebuilt by `prisma generate`)
+backend/src/generated/
+*.tsbuildinfo

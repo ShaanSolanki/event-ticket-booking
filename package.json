@@ -1,0 +1,16 @@
+{
+  "name": "event-ticket-booking",
+  "private": true,
+  "description": "Incubyte TDD kata: full-stack event ticket booking system",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "test": "npm run test --workspaces",
+    "dev:backend": "npm run dev -w backend",
+    "dev:frontend": "npm run dev -w frontend"
+  }
+}
