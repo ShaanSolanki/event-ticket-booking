@@ -107,3 +107,29 @@ describe('POST /api/events/:id/book when there are not enough seats', () => {
     expect(await seatsLeft(event.id)).toBe(0);
   });
 });
+
+describe('POST /api/events/:id/book for an event that cannot be booked', () => {
+  it.each([
+    ['already under way', new Date('2029-12-31T20:00:00.000Z')],
+    ['starting exactly now', NOW],
+  ])('rejects an event that is %s with 409 EVENT_STARTED and leaves the seats unchanged', async (_case, startsAt) => {
+    const { token } = await makeUser();
+    const event = await makeEvent({ startsAt, seatsAvailable: 10 });
+
+    const res = await book(event.id, token, { tickets: 1 });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('EVENT_STARTED');
+    expect(await seatsLeft(event.id)).toBe(10);
+    expect(await prisma.booking.count()).toBe(0);
+  });
+
+  it('answers 404 EVENT_NOT_FOUND for an event that does not exist', async () => {
+    const { token } = await makeUser();
+
+    const res = await book('00000000-0000-0000-0000-000000000000', token, { tickets: 1 });
+
+    expect(res.status).toBe(404);
+    expect(res.body.error.code).toBe('EVENT_NOT_FOUND');
+  });
+});
