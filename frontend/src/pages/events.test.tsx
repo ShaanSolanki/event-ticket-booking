@@ -65,6 +65,20 @@ describe('events page', () => {
     await waitFor(() => expect(location()).toHaveTextContent('/events?name=ragas'));
   });
 
+  it('folds date and price filters behind "More filters" on phones, unfolding when one is in use', async () => {
+    serveEvents([]);
+    const { unmount } = renderApp('/events', { user: ASHA });
+
+    const toggle = await screen.findByRole('button', { name: 'More filters' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Fewer filters' })).toHaveAttribute('aria-expanded', 'true');
+    unmount();
+
+    renderApp('/events?min=500', { user: ASHA });
+    expect(await screen.findByRole('button', { name: 'Fewer filters' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('when nothing matches, says so and offers to clear the filters', async () => {
     serveEvents([]);
     renderApp('/events?name=nothing-like-this', { user: ASHA });
