@@ -9,7 +9,7 @@ export function createEventsRouter(events: EventService): Router {
   const router = Router();
 
   router.get('/', requireAuth, async (_req, res) => {
-    res.json({ events: await events.list() });
+    res.json({ events: await events.listUpcoming() });
   });
 
   router.post('/', async (req, res) => {

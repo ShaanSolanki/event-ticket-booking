@@ -47,9 +47,12 @@ export function createEventService({ now }: EventServiceDeps) {
       return withUniqueCode(event.code, () => eventRepo.create(event));
     },
 
-    /** Events shown to users. */
-    list() {
-      return eventRepo.findAll();
+    /**
+     * Upcoming events only, soonest first. An event starting exactly now has
+     * started, so it is left out (it can no longer be booked either).
+     */
+    listUpcoming() {
+      return eventRepo.findStartingAfter(now());
     },
   };
 }

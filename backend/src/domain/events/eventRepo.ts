@@ -7,7 +7,11 @@ export const eventRepo = {
     return prisma.event.create({ data });
   },
 
-  findAll() {
-    return prisma.event.findMany();
+  /** Events that start strictly after `moment`, soonest first. */
+  findStartingAfter(moment: Date) {
+    return prisma.event.findMany({
+      where: { startsAt: { gt: moment } },
+      orderBy: [{ startsAt: 'asc' }, { code: 'asc' }],
+    });
   },
 };
