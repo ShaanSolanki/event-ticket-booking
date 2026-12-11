@@ -53,3 +53,13 @@ describe('GET /api/events/search: upcoming only', () => {
     expect(await searchCodes({})).toEqual(['A-SOONER', 'B-LATER']);
   });
 });
+
+describe('GET /api/events/search: venue', () => {
+  it('matches part of the venue, ignoring letter case', async () => {
+    await makeEvent({ code: 'PUNE-1', venue: 'Lakeside Amphitheatre, Pune' });
+    await makeEvent({ code: 'MUMBAI-1', venue: 'NSCI Dome, Mumbai' });
+    await makeEvent({ code: 'PUNE-2', venue: 'PUNE Cricket Ground', startsAt: new Date('2030-07-01T10:00:00Z') });
+
+    expect(await searchCodes({ venue: 'pune' })).toEqual(['PUNE-1', 'PUNE-2']);
+  });
+});
