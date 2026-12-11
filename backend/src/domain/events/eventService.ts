@@ -46,5 +46,10 @@ export function createEventService({ now }: EventServiceDeps) {
       const event = { ...input, code: normaliseCode(input.code) };
       return withUniqueCode(event.code, () => eventRepo.create(event));
     },
+
+    /** Events shown to users. */
+    list() {
+      return eventRepo.findAll();
+    },
   };
 }

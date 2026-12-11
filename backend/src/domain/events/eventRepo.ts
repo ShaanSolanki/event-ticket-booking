@@ -6,4 +6,8 @@ export const eventRepo = {
   create(data: EventInput) {
     return prisma.event.create({ data });
   },
+
+  findAll() {
+    return prisma.event.findMany();
+  },
 };
