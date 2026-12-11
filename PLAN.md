@@ -92,6 +92,7 @@ A test that passes the moment it is written is committed as "(green on arrival)"
 - Register returns a token too, so the frontend can log the user in straight away.
 - My Bookings includes `canCancel`, computed with the same rule as cancel, so the UI shows Cancel exactly when it would succeed.
 - Seats can still be added to an event that has started (not tested either way).
+- Each event reports its `capacity` (seats left + confirmed tickets), derived rather than stored, so the seat meter can show "128 / 400 left".
 
 ## 5. API contract and error shape
 
@@ -118,7 +119,7 @@ Validation errors use `400 VALIDATION_FAILED` with `details.fields` mapping each
 | POST /api/bookings/:id/cancel | the booking's owner | none | 200 `{ booking }` | 401, 403 FORBIDDEN, 404 BOOKING_NOT_FOUND, 409 BOOKING_ALREADY_CANCELLED, 409 EVENT_STARTED |
 | GET /api/health | public | none | 200 `{ status: "ok", database: "up" }` | 500 |
 
-A full event is `{ code, name, venue, category, startsAt, pricePaise, seatsAvailable }`. `user` is `{ id, name, email, role }`. Dates are ISO strings in UTC.
+A full event (the body of POST and PUT) is `{ code, name, venue, category, startsAt, pricePaise, seatsAvailable }`. Every event the API returns also has `id`, `createdAt`, `updatedAt` and `capacity`: seats left plus tickets in confirmed bookings, for the UI's seat meter. Capacity is derived on read (one grouped query per list), not stored, because PUT may set `seatsAvailable` directly and a stored total would drift from the bookings. `user` is `{ id, name, email, role }`. Dates are ISO strings in UTC.
 
 ## 6. UI direction: "box office", not "SaaS dashboard"
 

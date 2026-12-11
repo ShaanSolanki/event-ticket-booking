@@ -31,3 +31,4 @@ backend/src/generated/
 .playwright-mcp/
 *.png
 !frontend/public/**/*.png
+!docs/screenshots/*.png
