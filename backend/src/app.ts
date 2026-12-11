@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import { config } from './config.js';
+import { errorHandler } from './http/middleware/errorHandler.js';
 import { authRouter } from './http/routes/auth.js';
 import { healthRouter } from './http/routes/health.js';
 
@@ -15,6 +16,8 @@ export function createApp(): Express {
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
+
+  app.use(errorHandler);
 
   return app;
 }

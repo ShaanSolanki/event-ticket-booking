@@ -1,0 +1,19 @@
+/**
+ * Business-rule failures. Services throw these; the HTTP layer maps each
+ * subclass to a status code in one place (http/middleware/errorHandler.ts),
+ * so domain code never thinks about HTTP.
+ */
+export abstract class DomainError extends Error {
+  constructor(
+    /** Stable, machine-readable code the frontend can switch on, e.g. EMAIL_TAKEN. */
+    readonly code: string,
+    message: string,
+    readonly details: Record<string, unknown> = {},
+  ) {
+    super(message);
+    this.name = new.target.name;
+  }
+}
+
+/** The request clashes with existing data, e.g. a duplicate email or event code. */
+export class ConflictError extends DomainError {}

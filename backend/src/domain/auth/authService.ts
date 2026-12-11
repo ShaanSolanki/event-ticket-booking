@@ -1,4 +1,6 @@
+import { isUniqueViolation } from '../../db/errors.js';
 import type { Role } from '../../generated/prisma/enums.js';
+import { ConflictError } from '../errors.js';
 import { hashPassword } from './passwords.js';
 import { signToken } from './tokens.js';
 import { userRepo } from './userRepo.js';
@@ -26,16 +28,31 @@ function toPublicUser(user: PublicUser): PublicUser {
   return { id: user.id, name: user.name, email: user.email, role: user.role };
 }
 
+/** Emails are compared case-insensitively, so they are stored trimmed and lower-cased. */
+export function normaliseEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
 /**
  * Creates a new account. Every self-registered account is a USER: the role is
  * never taken from the request, so admins can only be created by the seed or
  * by hand in the database.
+ *
+ * Duplicate emails are caught by the database's unique index rather than a
+ * "look up, then insert" check, which two simultaneous requests could both pass.
  */
 export async function register(input: RegisterInput): Promise<AuthResult> {
-  const user = await userRepo.create({
-    name: input.name,
-    email: input.email,
-    passwordHash: await hashPassword(input.password),
-  });
-  return { token: signToken({ userId: user.id, role: user.role }), user: toPublicUser(user) };
+  try {
+    const user = await userRepo.create({
+      name: input.name,
+      email: normaliseEmail(input.email),
+      passwordHash: await hashPassword(input.password),
+    });
+    return { token: signToken({ userId: user.id, role: user.role }), user: toPublicUser(user) };
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      throw new ConflictError('EMAIL_TAKEN', 'An account with this email already exists.');
+    }
+    throw error;
+  }
 }
