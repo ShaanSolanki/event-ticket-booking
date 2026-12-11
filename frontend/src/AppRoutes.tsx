@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { PublicOnly, RequireAdmin, RequireAuth } from './auth/guards';
 import { AppShell } from './layout/AppShell';
+import { AdminEventsPage } from './pages/AdminEventsPage';
+import { EventFormPage } from './pages/EventFormPage';
 import { EventsPage } from './pages/EventsPage';
 import { LoginPage } from './pages/LoginPage';
 import { MyBookingsPage } from './pages/MyBookingsPage';
@@ -21,7 +23,9 @@ export function AppRoutes() {
           <Route path="/events" element={<EventsPage />} />
           <Route path="/bookings" element={<MyBookingsPage />} />
           <Route element={<RequireAdmin />}>
-            <Route path="/admin/events" element={<h1>Admin</h1>} />
+            <Route path="/admin/events" element={<AdminEventsPage />} />
+            <Route path="/admin/events/new" element={<EventFormPage />} />
+            <Route path="/admin/events/:id/edit" element={<EventFormPage />} />
           </Route>
         </Route>
       </Route>
