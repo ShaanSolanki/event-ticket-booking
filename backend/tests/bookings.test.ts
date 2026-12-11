@@ -72,3 +72,38 @@ describe('POST /api/events/:id/book with an invalid ticket count', () => {
     expect(await prisma.booking.count()).toBe(0);
   });
 });
+
+describe('POST /api/events/:id/book when there are not enough seats', () => {
+  it('rejects more tickets than seats left with 409 NOT_ENOUGH_SEATS and leaves the seats unchanged', async () => {
+    const { token } = await makeUser();
+    const event = await makeEvent({ seatsAvailable: 3 });
+
+    const res = await book(event.id, token, { tickets: 4 });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error).toMatchObject({ code: 'NOT_ENOUGH_SEATS', details: { seatsAvailable: 3 } });
+    expect(await seatsLeft(event.id)).toBe(3);
+    expect(await prisma.booking.count()).toBe(0);
+  });
+
+  it('rejects any booking on a sold-out event with 409 NOT_ENOUGH_SEATS', async () => {
+    const { token } = await makeUser();
+    const event = await makeEvent({ seatsAvailable: 0 });
+
+    const res = await book(event.id, token, { tickets: 1 });
+
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('NOT_ENOUGH_SEATS');
+    expect(await seatsLeft(event.id)).toBe(0);
+  });
+
+  it('allows booking exactly the seats that are left', async () => {
+    const { token } = await makeUser();
+    const event = await makeEvent({ seatsAvailable: 3 });
+
+    const res = await book(event.id, token, { tickets: 3 });
+
+    expect(res.status).toBe(201);
+    expect(await seatsLeft(event.id)).toBe(0);
+  });
+});
