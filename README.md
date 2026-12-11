@@ -214,6 +214,6 @@ Each of these is recorded in the commit history:
 
 ### Reflection
 
-- 
-- 
-- 
+- The concurrency test changed how I think about "working" code. The first booking logic looked fine and passed the simple tests, but when 10 requests hit 5 seats at once it sold all 10. Without writing that test first, I would have shipped that bug. I have seen the same kind of problem in production at my job, so this one stayed with me.
+- AI made me much faster at writing code, but it was also confidently wrong a few times: a race test that never actually raced, missing React dependencies, and UI bugs that every test passed but that were obvious once I opened the browser. Red-green TDD and checking the real app are what caught these, not the AI itself. Now I treat AI output like a pull request from a fast junior dev: useful, but I review everything.
+- The biggest change for me was writing the test before the code. At first it felt slow, but it forced me to decide exactly what each rule means (for example, what should happen if two people cancel the same booking at the same time) before thinking about how to build it. I want to keep working this way.
