@@ -37,9 +37,10 @@ export const eventRepo = {
 
   /**
    * Events that start strictly after `moment` and match every given filter,
-   * soonest first. Text filters are partial and ignore case.
+   * soonest first. Text filters are partial and ignore case. With no filters
+   * this is the plain upcoming-events list.
    */
-  search(moment: Date, filters: EventSearchFilters) {
+  findStartingAfter(moment: Date, filters: EventSearchFilters = {}) {
     return prisma.event.findMany({
       where: {
         startsAt: { gt: moment, gte: filters.from, lte: filters.to },
@@ -48,14 +49,6 @@ export const eventRepo = {
         category: filters.category,
         pricePaise: { gte: filters.minPrice, lte: filters.maxPrice },
       },
-      orderBy: [{ startsAt: 'asc' }, { code: 'asc' }],
-    });
-  },
-
-  /** Events that start strictly after `moment`, soonest first. */
-  findStartingAfter(moment: Date) {
-    return prisma.event.findMany({
-      where: { startsAt: { gt: moment } },
       orderBy: [{ startsAt: 'asc' }, { code: 'asc' }],
     });
   },

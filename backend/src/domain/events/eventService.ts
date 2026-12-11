@@ -35,6 +35,16 @@ function eventNotFound(id: string): NotFoundError {
   return new NotFoundError('EVENT_NOT_FOUND', 'This event does not exist.', { id });
 }
 
+/** Runs a write on one event and turns "no such row" (Prisma P2025) into 404 EVENT_NOT_FOUND. */
+async function withExistingEvent<T>(id: string, write: () => Promise<T>): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    if (isRecordNotFound(error)) throw eventNotFound(id);
+    throw error;
+  }
+}
+
 function eventHasBookings(id: string): ConflictError {
   return new ConflictError(
     'EVENT_HAS_BOOKINGS',
@@ -63,22 +73,12 @@ export function createEventService({ now }: EventServiceDeps) {
     async update(id: string, input: EventInput) {
       assertStartsInFuture(input.startsAt);
       const event = { ...input, code: normaliseCode(input.code) };
-      try {
-        return await withUniqueCode(event.code, () => eventRepo.update(id, event));
-      } catch (error) {
-        if (isRecordNotFound(error)) throw eventNotFound(id);
-        throw error;
-      }
+      return withExistingEvent(id, () => withUniqueCode(event.code, () => eventRepo.update(id, event)));
     },
 
     /** Adds seats to an event (admin only). */
-    async addSeats(id: string, seats: number) {
-      try {
-        return await eventRepo.addSeats(id, seats);
-      } catch (error) {
-        if (isRecordNotFound(error)) throw eventNotFound(id);
-        throw error;
-      }
+    addSeats(id: string, seats: number) {
+      return withExistingEvent(id, () => eventRepo.addSeats(id, seats));
     },
 
     /**
@@ -108,7 +108,7 @@ export function createEventService({ now }: EventServiceDeps) {
 
     /** Upcoming events matching the filters. Like the list, search never shows events that have started. */
     search(filters: EventSearchFilters) {
-      return eventRepo.search(now(), filters);
+      return eventRepo.findStartingAfter(now(), filters);
     },
   };
 }
