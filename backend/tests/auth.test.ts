@@ -1,3 +1,4 @@
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
@@ -71,5 +72,22 @@ describe('POST /api/auth/register with invalid input', () => {
 
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('INVALID_JSON');
+  });
+});
+
+describe('POST /api/auth/login', () => {
+  it('returns a signed JWT carrying the user id and role, with the public user', async () => {
+    const registered = await request(app).post('/api/auth/register').send(asha).expect(201);
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'Asha@Example.com', password: asha.password });
+
+    expect(res.status).toBe(200);
+    expect(res.body.user).toEqual(registered.body.user);
+    const claims = jwt.verify(res.body.token, process.env.JWT_SECRET!) as jwt.JwtPayload;
+    expect(claims.sub).toBe(registered.body.user.id);
+    expect(claims.role).toBe('USER');
+    expect(claims.exp).toBeGreaterThan(Date.now() / 1000);
   });
 });
