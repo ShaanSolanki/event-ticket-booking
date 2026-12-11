@@ -28,3 +28,6 @@ backend/src/generated/
 
 # local vitest JSON reports
 .vitest/
+.playwright-mcp/
+*.png
+!frontend/public/**/*.png
