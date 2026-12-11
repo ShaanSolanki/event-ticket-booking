@@ -1,10 +1,15 @@
 import { Router } from 'express';
 import { eventInputSchema } from '../../domain/events/eventSchemas.js';
 import type { EventService } from '../../domain/events/eventService.js';
+import { requireAdmin } from '../middleware/requireAdmin.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { parseInput } from '../validate.js';
 
-/** Event routes. The service is passed in, so tests can build it with a fixed clock. */
+/**
+ * Event routes. Every route needs a logged-in user (the brief marks them all
+ * as protected); writes are admin-only. The service is passed in, so tests can
+ * build it with a fixed clock.
+ */
 export function createEventsRouter(events: EventService): Router {
   const router = Router();
 
@@ -12,17 +17,17 @@ export function createEventsRouter(events: EventService): Router {
     res.json({ events: await events.listUpcoming() });
   });
 
-  router.post('/', async (req, res) => {
+  router.post('/', requireAuth, requireAdmin, async (req, res) => {
     const event = await events.create(parseInput(eventInputSchema, req.body));
     res.status(201).json({ event });
   });
 
-  router.put('/:id', async (req, res) => {
+  router.put('/:id', requireAuth, requireAdmin, async (req, res) => {
     const event = await events.update(req.params.id, parseInput(eventInputSchema, req.body));
     res.json({ event });
   });
 
-  router.delete('/:id', async (req, res) => {
+  router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
     await events.remove(req.params.id);
     res.status(204).end();
   });
