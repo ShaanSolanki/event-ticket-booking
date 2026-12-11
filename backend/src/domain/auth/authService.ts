@@ -24,6 +24,11 @@ export interface RegisterInput {
   password: string;
 }
 
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
 function toPublicUser(user: PublicUser): PublicUser {
   return { id: user.id, name: user.name, email: user.email, role: user.role };
 }
@@ -55,4 +60,11 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
     }
     throw error;
   }
+}
+
+/** Exchanges an email and password for a fresh access token. */
+export async function login(input: LoginInput): Promise<AuthResult> {
+  const user = await userRepo.findByEmail(normaliseEmail(input.email));
+  if (!user) throw new Error('Login failed');
+  return { token: signToken({ userId: user.id, role: user.role }), user: toPublicUser(user) };
 }

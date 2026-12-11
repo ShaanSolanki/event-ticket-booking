@@ -6,4 +6,8 @@ export const userRepo = {
   create(data: { name: string; email: string; passwordHash: string; role?: Role }) {
     return prisma.user.create({ data });
   },
+
+  findByEmail(email: string) {
+    return prisma.user.findUnique({ where: { email } });
+  },
 };
