@@ -55,3 +55,29 @@ describe('POST /api/events with a code that is already taken', () => {
     expect(await prisma.event.count()).toBe(1);
   });
 });
+
+describe('POST /api/events with invalid input', () => {
+  const { name: _omitName, ...withoutName } = jazzNight;
+
+  it.each([
+    ['a missing name', withoutName, 'name'],
+    ['a blank venue', { ...jazzNight, venue: '  ' }, 'venue'],
+    ['an unknown category', { ...jazzNight, category: 'OPERA' }, 'category'],
+    ['a code with spaces or symbols', { ...jazzNight, code: 'JAZZ PUNE!' }, 'code'],
+    ['a start time that is not a date', { ...jazzNight, startsAt: 'next friday' }, 'startsAt'],
+    ['a start time with no time zone', { ...jazzNight, startsAt: '2030-02-14T19:30:00' }, 'startsAt'],
+    ['a start time in the past', { ...jazzNight, startsAt: '2029-12-31T10:00:00.000Z' }, 'startsAt'],
+    ['a negative price', { ...jazzNight, pricePaise: -1 }, 'pricePaise'],
+    ['a fractional price', { ...jazzNight, pricePaise: 1499.5 }, 'pricePaise'],
+    ['a price sent as a string', { ...jazzNight, pricePaise: '149900' }, 'pricePaise'],
+    ['negative seats', { ...jazzNight, seatsAvailable: -1 }, 'seatsAvailable'],
+    ['fractional seats', { ...jazzNight, seatsAvailable: 2.5 }, 'seatsAvailable'],
+  ])('rejects %s with 400 VALIDATION_FAILED naming the field', async (_case, body, field) => {
+    const res = await request(app).post('/api/events').set(authHeader(adminToken)).send(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_FAILED');
+    expect(res.body.error.details.fields).toHaveProperty(field);
+    expect(await prisma.event.count()).toBe(0);
+  });
+});
